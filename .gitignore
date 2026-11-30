@@ -8,3 +8,9 @@ node_modules/
 .env
 .vscode/
 .DS_Store
+
+# .NET y SQLite
+**/bin/
+**/obj/
+*.db
+*.sqlite

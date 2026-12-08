@@ -1,20 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createElement } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Texto as Text } from '@/components/Texto';
 import YoutubePlayer from 'react-native-youtube-iframe';
 
-// Saca el ID de 11 caracteres de lo que se pegue: el ID solo, un enlace
-// (watch?v=, youtu.be/, /embed/, /shorts/) o incluso el <iframe> completo de YouTube.
-export function extraerIdYouTube(entrada: string): string | null {
-  const texto = entrada.trim();
-  if (/^[\w-]{11}$/.test(texto)) return texto;
-  const m = texto.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|watch\?(?:[^"'\s]*&)?v=))([\w-]{11})/);
-  return m ? m[1] : null;
-}
+import { extraerIdYouTube } from './idYouTube';
+
+export { extraerIdYouTube };
 
 // Video de YouTube dentro de la app (react-native-youtube-iframe).
+// En el navegador se usa VideoYouTube.web.tsx (un iframe): esta librería no funciona en web.
 // Recibe el ID que viene de src/data/lecciones.ts (`youtubeId`) y llena el
 // contenedor donde se coloque: el marco crema de VistaLeccion le da el tamaño 16:9.
 export function VideoYouTube({ id, onListo }: { id: string; onListo?: () => void }) {
@@ -27,21 +22,11 @@ export function VideoYouTube({ id, onListo }: { id: string; onListo?: () => void
   }, []);
 
   useEffect(() => {
-    if (!videoId || Platform.OS === 'web') onListo?.();
+    if (!videoId) onListo?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
 
   if (!videoId) return <View style={styles.caja} />;
-
-  // En web (solo para probar en el navegador) basta un iframe normal.
-  if (Platform.OS === 'web') {
-    return createElement('iframe', {
-      src: `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`,
-      allow: 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture',
-      allowFullScreen: true,
-      style: { border: 0, width: '100%', height: '100%' },
-    });
-  }
 
   return (
     <View style={styles.caja} onLayout={medir}>

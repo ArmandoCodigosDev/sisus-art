@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { Texto as Text } from '@/components/Texto';
@@ -8,8 +9,9 @@ import { BotonMancha } from '@/components/BotonMancha';
 import { FondoPantalla } from '@/components/FondoPantalla';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { avisosActivados, guardarAvisos } from '@/services/esperaArbol';
-import { cargarPerfil, COLORES_SELLO, PERFIL_INICIAL } from '@/services/perfilLocal';
-import { borrarToken } from '@/services/tokenStorage';
+import { salir } from '@/services/authService';
+import { mensajeDeError } from '@/services/errores';
+import { cargarPerfil, COLORES_SELLO, PERFIL_INICIAL } from '@/services/perfil';
 import { colors, fuentes } from '@/styles/colors';
 
 const blanco = require('@/assets/images/fondo-blancoC.png');
@@ -29,9 +31,15 @@ export default function Perfil() {
   const [avisos, setAvisos] = useState(true);
   const [mensaje, setMensaje] = useState('');
 
-  // datos guardados en «Editar perfil» y preferencia de notificaciones
+  // el perfil viene de la API; se vuelve a pedir cada vez que se regresa a Yo (por si se editó)
+  useFocusEffect(
+    useCallback(() => {
+      cargarPerfil()
+        .then(setUsuario)
+        .catch((e) => setMensaje(mensajeDeError(e, 'No se pudo cargar tu perfil')));
+    }, []),
+  );
   useEffect(() => {
-    cargarPerfil().then(setUsuario);
     avisosActivados().then(setAvisos);
   }, []);
 
@@ -45,9 +53,11 @@ export default function Perfil() {
     else setMensaje('Por ahora Sisus Art solo está en español');
   };
 
-  const cerrarSesion = async () => {
-    await borrarToken();
-    setMensaje('Sesión cerrada'); // TODO: navegar a la pantalla de inicio de sesión
+  // Primero se va a la bienvenida y, ya terminada la transición, se cierra la sesión.
+  // Hacer las dos cosas a la vez encadena renders sin fin en web (error #185 de React).
+  const cerrarSesion = () => {
+    router.replace('/bienvenida' as never);
+    setTimeout(() => salir(), 400);
   };
 
   return (
@@ -57,7 +67,7 @@ export default function Perfil() {
         <ScrollView style={styles.zona} contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
           <Image source={sello} style={styles.sello} resizeMode="contain" tintColor={COLORES_SELLO[usuario.sello]} />
           <Text style={styles.nombre}>{usuario.nombre}</Text>
-          <Text style={styles.correo}>@{usuario.apodo} · {usuario.correo}</Text>
+          <Text style={styles.correo}>{usuario.apodo ? `@${usuario.apodo} · ` : ''}{usuario.correo}</Text>
 
           <View style={styles.lista}>
             {OPCIONES.map((o) => (

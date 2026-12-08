@@ -1,13 +1,16 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Texto as Text } from '@/components/Texto';
+import { SvgXml } from 'react-native-svg';
+import { iconAprende } from '@/assets/icons/iconos';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ConfirmarSalir } from '@/components/ConfirmarSalir';
 import { BotonMancha } from '@/components/BotonMancha';
 import { VideoYouTube } from '@/components/VideoYouTube';
-import { leccionesDe } from '@/data/lecciones';
+import { LECCIONES, leccionesDe } from '@/data/lecciones';
 import type { Leccion } from '@/data/lecciones';
 import { colors, fuentes } from '@/styles/colors';
 
@@ -38,16 +41,18 @@ function Reproductor({ leccion, onListo }: { leccion: Leccion; onListo?: () => v
   );
 }
 
-type Props = { leccion: Leccion; onVolver: () => void; onSeleccionar: (id: number) => void; onTerminar?: () => void; onVideoListo?: () => void };
+type Props = { leccion: Leccion; onVolver: () => void; onSeleccionar: (id: number) => void; onTerminar?: () => void; onVideoListo?: () => void; onIrAprende?: () => void };
 
 // Pantalla de la lección (diseño de Figma "Android Compact - 21"), de arriba a abajo:
 //   fondo beige punteado + líneas cosidas · flecha (volver) · título · video · descripción · Siguiente.
 // A ella se llega desde /cargando (pantalla de carga) con un fundido.
-export function VistaLeccion({ leccion, onVolver, onSeleccionar, onTerminar, onVideoListo }: Props) {
+export function VistaLeccion({ leccion, onVolver, onSeleccionar, onTerminar, onVideoListo, onIrAprende }: Props) {
   const insets = useSafeAreaInsets();
+  const [saliendo, setSaliendo] = useState(false);
   const lista = leccionesDe(leccion.curso, leccion.unidad); // solo las lecciones de esta unidad
   const indice = lista.findIndex((l) => l.id === leccion.id);
   const siguiente = lista[indice + 1];
+  const totalUnidades = Math.max(...LECCIONES.filter((l) => l.curso === leccion.curso).map((l) => l.unidad));
 
   return (
     <ImageBackground source={fondo} style={styles.raiz} resizeMode="cover">
@@ -55,12 +60,23 @@ export function VistaLeccion({ leccion, onVolver, onSeleccionar, onTerminar, onV
       <Image source={huella} style={styles.huella} resizeMode="contain" pointerEvents="none" />
       <Image source={manchas} style={styles.manchas} resizeMode="contain" pointerEvents="none" />
 
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 100 }]} showsVerticalScrollIndicator={false}>
-        {/* flecha: regresa a la pantalla anterior */}
-        <Pressable onPress={onVolver} hitSlop={14} style={({ pressed }) => [styles.flechaToque, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Volver">
+      {/* flecha: regresa a la pantalla anterior */}
+      <View style={[styles.cabecera, { top: insets.top + 100 }]}>
+        <Pressable onPress={onVolver} hitSlop={14} style={({ pressed }) => [pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Volver">
           <Image source={flecha} style={styles.flecha} resizeMode="contain" />
         </Pressable>
+      </View>
 
+      {/* icono de Aprende (fijo, a la altura de "Unidad X de N"): pide confirmar antes de salir */}
+      {onIrAprende && (
+        <Pressable onPress={() => setSaliendo(true)} hitSlop={10} style={({ pressed }) => [styles.iconoAprende, { top: insets.top + 100 + 64 }, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Volver a Aprende">
+          <SvgXml xml={iconAprende} width={38} height={45} />
+          <Text style={styles.volver}>Volver</Text>
+        </Pressable>
+      )}
+
+      <ScrollView style={{ marginTop: insets.top + 100 + 68, marginBottom: insets.bottom + 154 }} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Text style={styles.unidad}>{`Unidad ${leccion.unidad} de ${totalUnidades}`}</Text>
         <Text style={styles.titulo}>{leccion.titulo.replace(':', '')}</Text>
         <Text style={styles.subtitulo}>{leccion.detalle}</Text>
 
@@ -80,21 +96,25 @@ export function VistaLeccion({ leccion, onVolver, onSeleccionar, onTerminar, onV
 
         <Text style={styles.descripcion}>{leccion.descripcion}</Text>
 
-        <View style={styles.pie}>
+      </ScrollView>
+      {/* avance de la unidad, fijo abajo: puntitos y "1 de 3" debajo */}
+      <View style={[styles.avanceCol, { bottom: insets.bottom + 106 }]}>
           <View style={styles.puntos}>
             {lista.map((l) => (
               <View key={l.id} style={[styles.punto, l.id === leccion.id && styles.puntoActivo]} />
             ))}
-            <Text style={styles.avance}>{`${indice + 1} de ${lista.length}`}</Text>
           </View>
-          <BotonMancha
-            texto={siguiente ? 'Siguiente' : 'Terminar'}
-            tamanoTexto={34}
-            style={styles.siguiente}
-            onPress={() => (siguiente ? onSeleccionar(siguiente.id) : (onTerminar ?? onVolver)())}
-          />
-        </View>
-      </ScrollView>
+          <Text style={styles.avance}>{`${indice + 1} de ${lista.length}`}</Text>
+      </View>
+      <View style={[styles.pie, { bottom: insets.bottom + 22 }]}>
+        <BotonMancha
+          texto={siguiente ? 'Siguiente' : 'Terminar'}
+          tamanoTexto={34}
+          style={styles.siguiente}
+          onPress={() => (siguiente ? onSeleccionar(siguiente.id) : (onTerminar ?? onVolver)())}
+        />
+      </View>
+      <ConfirmarSalir visible={saliendo} onCancelar={() => setSaliendo(false)} onConfirmar={() => { setSaliendo(false); onIrAprende?.(); }} titulo={'¿Seguro que quieres salir de la lección?'} texto={'Volverás al menú de Aprender.'} si={'Sí, salir'} />
     </ImageBackground>
   );
 }
@@ -107,21 +127,26 @@ const styles = StyleSheet.create({
   lineas: { position: 'absolute', top: 28, left: '24%', width: '80%', aspectRatio: 332 / 205 },
   huella: { position: 'absolute', right: -6, bottom: 150, width: 190, aspectRatio: 249 / 166 },
   manchas: { position: 'absolute', left: 6, bottom: 215, width: 32, height: 52 },
-  scroll: { paddingBottom: 60 },
-  flechaToque: { alignSelf: 'flex-start', marginLeft: 26, marginBottom: 14 },
+  scroll: { paddingBottom: 24 },
+  cabecera: { position: 'absolute', left: 26, right: 26, zIndex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  unidad: { fontFamily: fuentes.pixel, fontSize: 20, lineHeight: 22, color: colors.cafe, marginLeft: 26, marginRight: 84, marginBottom: 2 },
+  aAprender: { width: 140, height: 54 },
   flecha: { width: 52, height: 50 },
-  titulo: { fontFamily: fuentes.titulo, fontSize: 24, lineHeight: 28, color: GRIS, marginHorizontal: 26 },
-  subtitulo: { fontFamily: fuentes.cuerpo, fontSize: 26, lineHeight: 26, color: GRIS, marginHorizontal: 26, marginBottom: 12 },
+  titulo: { fontFamily: fuentes.titulo, fontSize: 24, lineHeight: 28, color: GRIS, marginLeft: 26, marginRight: 84 },
+  subtitulo: { fontFamily: fuentes.cuerpo, fontSize: 26, lineHeight: 26, color: GRIS, marginLeft: 26, marginRight: 84, marginBottom: 12 },
   marco: { marginHorizontal: 20, padding: 6, borderRadius: 18, backgroundColor: colors.crema, shadowColor: '#7A6A55', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   pantalla: { aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: '#3A2E22' },
   vacio: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.crema },
   selloVacio: { width: 54, height: 52, opacity: 0.8 },
   vacioTexto: { fontFamily: fuentes.cuerpo, fontSize: 22, color: colors.textoSuave, marginTop: 4 },
   descripcion: { fontFamily: fuentes.cuerpo, fontSize: 26, lineHeight: 26, color: GRIS, marginHorizontal: 26, marginTop: 16 },
-  pie: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 20, marginTop: 14 },
-  puntos: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  punto: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#D3D1B8' },
+  iconoAprende: { position: 'absolute', right: 24, zIndex: 10, alignItems: 'center' },
+  volver: { fontFamily: fuentes.cuerpo, fontSize: 22, lineHeight: 22, color: GRIS, marginTop: 2 },
+  pie: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
+  avanceCol: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  puntos: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  punto: { width: 11, height: 11, borderRadius: 6, backgroundColor: '#D3D1B8' },
   puntoActivo: { backgroundColor: colors.cafe },
-  avance: { fontFamily: fuentes.pixel, fontSize: 18, lineHeight: 18, color: GRIS, marginLeft: 2 },
+  avance: { fontFamily: fuentes.pixel, fontSize: 18, lineHeight: 18, color: GRIS, marginTop: 4 },
   siguiente: { width: 190, height: 74 },
 });

@@ -7,6 +7,7 @@ import { PapelRasgado } from '@/components/PapelRasgado';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { LECCIONES } from '@/data/lecciones';
 import { setPapelPendiente, setPapelTapando } from '@/services/estadoPapel';
+import { cerrarSesionLocal } from '@/services/sesion';
 import { IMAGENES_APRENDE, IMAGENES_LECCION, precargar } from '@/services/precarga';
 
 const nativo = Platform.OS !== 'web';
@@ -26,6 +27,12 @@ function Carga({ id, destino }: { id: string; destino?: string }) {
   }, [apertura]);
 
   const irALeccion = () => {
+    if (destino === 'salir') {
+      cerrarSesionLocal();
+      setPapelPendiente(true); // la bienvenida abre el papel al entrar
+      router.replace('/bienvenida' as never);
+      return;
+    }
     if (destino === 'inicio') {
       setPapelPendiente(true); // Aprende abre el papel al entrar
       router.replace('/' as never);

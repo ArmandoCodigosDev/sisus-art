@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
-const rueda = require('@/assets/images/carga.png');
+const rueda = require('@/assets/images/cargaV2.png');
 const nativo = Platform.OS !== 'web';
 const TAM = 170;
 
-// Lo único que va sobre el papel de carga: la rueda (carga.png) girando.
+// Lo único que va sobre el papel de carga: la rueda (cargaV2.png) girando.
 // Si hay `onTerminar`, se llama después de `duracion` ms (entonces se pasa a la lección).
 export function ContenidoCarga({ duracion = 2300, onTerminar }: { duracion?: number; onTerminar?: () => void }) {
   const giro = useRef(new Animated.Value(0)).current;

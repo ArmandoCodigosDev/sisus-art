@@ -1,20 +1,24 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BotonMancha } from '@/components/BotonMancha';
+import { CursoOpcion } from '@/components/CursoOpcion';
 import { CampoCozy } from '@/components/CampoCozy';
-import { FondoAuth } from '@/components/FondoAuth';
-import { GatoMama } from '@/components/GatoMama';
+import { altoVerdeCompleto, FondoAuth } from '@/components/FondoAuth';
+import { AbrirPapel } from '@/components/AbrirPapel';
+import { Mariposa } from '@/components/Mariposa';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { Texto as Text } from '@/components/Texto';
 import { guardar, leer } from '@/services/almacen';
 import { setPapelTapando } from '@/services/estadoPapel';
 import { correoValido } from '@/services/perfilLocal';
-import { CURSOS, elegirCurso, iniciarSesion, useSesion } from '@/services/sesion';
+import { cargarCursoGuardado, CURSOS, elegirCurso, iniciarSesion, useSesion } from '@/services/sesion';
 import { colors, fuentes } from '@/styles/colors';
 
 const nota = require('@/assets/images/papel.png');
+const sello = require('@/assets/images/sello-log.png');
+const logo = require('@/assets/images/logo-sisus-g.png');
 const flecha = require('@/assets/images/flecha.png');
 
 type Paso = 'inicio' | 'registro' | 'entrar' | 'curso';
@@ -43,7 +47,9 @@ function Entrada({ children }: { children: React.ReactNode }) {
 // TODO: POST /api/auth/registro y /api/auth/login (hoy acepta cualquier dato válido).
 export default function Bienvenida() {
   const router = useRouter();
-  const { curso } = useSesion();
+  const { curso, activa } = useSesion();
+  const [saliendo, setSaliendo] = useState(false); // datos completos: la mariposa se va
+  const [ronda, setRonda] = useState(0); // al cerrar sesión se reinicia la pantalla
   const [paso, setPaso] = useState<Paso>('inicio');
   const [cuenta, setCuenta] = useState<'registro' | 'entrar'>('entrar'); // por dónde llegó, para la flecha de volver
   const [correo, setCorreo] = useState('');
@@ -54,7 +60,18 @@ export default function Bienvenida() {
 
   useEffect(() => {
     leer('sisus_correo').then((c) => c && setCorreo(c));
+    cargarCursoGuardado();
   }, []);
+
+  // al cerrar sesión se vuelve a la bienvenida
+  useEffect(() => {
+    if (activa) return;
+    setPaso('inicio');
+    setClave('');
+    setErrores({});
+    setSaliendo(false);
+    setRonda((r) => r + 1);
+  }, [activa]);
 
   const ir = (p: Paso) => {
     setErrores({});
@@ -70,7 +87,13 @@ export default function Bienvenida() {
     if (Object.keys(e).length) return;
     if (!conNombre) guardar('sisus_correo', recordar ? correo.trim() : '');
     setCuenta(conNombre ? 'registro' : 'entrar');
-    ir('curso');
+    if (conNombre) {
+      ir('curso'); // cuenta nueva: pregunta con qué curso empieza
+    } else {
+      // cuenta existente: entra directo con el curso que tenía
+      setSaliendo(true);
+      setTimeout(empezar, 900);
+    }
   };
 
   const empezar = () => {
@@ -79,7 +102,15 @@ export default function Bienvenida() {
     router.replace({ pathname: '/cargando', params: { destino: 'inicio' } } as never);
   };
 
-  const alto = paso === 'inicio' ? 380 : 230;
+  const { width: ancho } = useWindowDimensions();
+  const inicio = paso === 'inicio';
+  const { height: alturaPantalla } = useWindowDimensions();
+  // 0 = bienvenida (sello grande) · 1 = formularios (sello chico arriba): se encoge y sube con rebote
+  const p = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(p, { toValue: inicio ? 0 : 1, friction: 4.5, tension: 55, useNativeDriver: true }).start();
+  }, [inicio, p]);
+  const alto = inicio ? altoVerdeCompleto(ancho) : 235;
   const atras: Paso | null = paso === 'registro' || paso === 'entrar' ? 'inicio' : paso === 'curso' ? cuenta : null;
   const puntos = ['registro', 'entrar'].includes(paso) ? 1 : paso === 'curso' ? 2 : 0;
 
@@ -87,10 +118,17 @@ export default function Bienvenida() {
     <SoloEnfocada>
       <View style={styles.raiz}>
         <FondoAuth alto={alto}>
-          {/* Mamá se asoma por la ondita del techo verde */}
-          <View style={[styles.gato, paso === 'inicio' ? { top: 84 } : { top: alto - 78 }]} pointerEvents="none">
-            <GatoMama ancho={paso === 'inicio' ? 250 : 120} />
-          </View>
+          {/* sello de Mamá y logo sobre el techo verde */}
+          <Animated.View
+            style={[styles.marca, { top: 96, transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [0, -124] }) }, { scale: p.interpolate({ inputRange: [0, 1], outputRange: [1, 0.5] }) }] }]}
+            pointerEvents="none">
+            <View>
+              <Image source={sello} style={{ width: 190, height: 187 }} resizeMode="contain" />
+              <Image source={logo} style={{ width: 150, height: 98, marginTop: 14, alignSelf: 'center' }} resizeMode="contain" />
+              {/* la mariposa se posa a la derecha del logo y se va al completar los datos */}
+              <Mariposa key={ronda} sale={paso === 'curso' || saliendo} style={{ left: 162, top: 218 }} />
+            </View>
+          </Animated.View>
         </FondoAuth>
         <KeyboardAvoidingView style={styles.zona} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {atras && (
@@ -98,19 +136,7 @@ export default function Bienvenida() {
               <Image source={flecha} style={styles.flecha} resizeMode="contain" tintColor="#FFFFFF" />
             </Pressable>
           )}
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.contenido, { paddingTop: paso === 'inicio' ? 296 : alto + 46 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {paso === 'inicio' && (
-              <Entrada key="inicio">
-                <Text style={styles.marca}>Sisus Art</Text>
-                <View style={{ height: 34 }} />
-                <Text style={styles.titulo}>Aprende arte con calma</Text>
-                <Text style={styles.texto}>Acuarela, óleo, dibujo y acrílico, a tu propio ritmo. Mamá te acompaña.</Text>
-                <BotonMancha texto="Comenzar" onPress={() => ir('registro')} style={styles.boton} tamanoTexto={40} />
-                <Pressable onPress={() => ir('entrar')} hitSlop={10}>
-                  <Text style={styles.enlace}>Ya tengo cuenta</Text>
-                </Pressable>
-              </Entrada>
-            )}
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.contenido, { paddingTop: inicio ? alto + 18 : alto + 28 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
             {paso === 'registro' && (
               <Entrada key="registro">
@@ -156,30 +182,39 @@ export default function Bienvenida() {
               <Entrada key="curso">
                 <Text style={styles.titulo}>¿Con qué curso empiezas?</Text>
                 <Text style={styles.texto}>Será el primero que veas en Aprende. Puedes cambiarlo cuando quieras.</Text>
-                <View style={styles.cursos}>
-                  {CURSOS.map((c) => {
-                    const elegido = c.id === curso;
-                    return (
-                      <Pressable key={c.id} onPress={() => elegirCurso(c.id)} accessibilityRole="button" accessibilityState={{ selected: elegido }} style={styles.nota}>
-                        {elegido && <View style={styles.resplandor} />}
-                        <Image source={nota} style={styles.fondoNota} resizeMode="stretch" />
-                        {elegido && <View style={styles.tinte} />}
-                        <Text style={[styles.textoNota, elegido && styles.textoElegido]}>{c.titulo}</Text>
-                      </Pressable>
-                    );
-                  })}
+                <View style={styles.lista}>
+                  {CURSOS.map((c) => (
+                    <CursoOpcion key={c.id} titulo={c.titulo} elegido={c.id === curso} onPress={() => elegirCurso(c.id)} />
+                  ))}
                 </View>
                 <BotonMancha texto="Empezar" onPress={empezar} style={styles.boton} tamanoTexto={40} />
               </Entrada>
             )}
-            {/* puntitos de avance */}
+          </ScrollView>
+          {inicio && (
+            <View style={[styles.centroInicio, { top: alto, height: alturaPantalla - alto - 270 }]}>
+              <Entrada key="inicio">
+                <Text style={styles.titulo}>Aprende arte con calma</Text>
+                <Text style={styles.texto}>Acuarela, óleo, dibujo y acrílico, a tu propio ritmo. Mamá te acompaña.</Text>
+              </Entrada>
+            </View>
+          )}
+          {inicio && (
+            <View style={styles.pieInicio}>
+              <BotonMancha texto="Comenzar" onPress={() => ir('registro')} style={styles.boton} tamanoTexto={40} />
+              <Pressable onPress={() => ir('entrar')} hitSlop={10}>
+                <Text style={styles.enlace}>Ya tengo cuenta</Text>
+              </Pressable>
+            </View>
+          )}
+          {/* puntitos de avance */}
           <View style={styles.puntos}>
             {[0, 1, 2].map((i) => (
               <View key={i} style={[styles.punto, i === puntos && styles.puntoOn]} />
             ))}
           </View>
-          </ScrollView>
         </KeyboardAvoidingView>
+        <AbrirPapel />
       </View>
     </SoloEnfocada>
   );
@@ -193,8 +228,10 @@ const styles = StyleSheet.create({
   atras: { position: 'absolute', left: 22, top: 52, zIndex: 5 },
   flecha: { width: 30, height: 29 },
   titulo: { fontFamily: fuentes.titulo, fontSize: 28, lineHeight: 34, color: colors.cafeOscuro, textAlign: 'center', marginTop: 4, marginBottom: 2 },
-  marca: { fontFamily: fuentes.titulo, fontSize: 40, lineHeight: 46, color: colors.cafe, marginBottom: 2 },
-  texto: { fontFamily: fuentes.cuerpo, fontSize: 24, lineHeight: 26, color: colors.textoSuave, textAlign: 'center', width: '76%', marginTop: 2 },
+  marca: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  centroInicio: { position: 'absolute', left: 0, right: 0, justifyContent: 'center', alignItems: 'center' },
+  pieInicio: { position: 'absolute', left: 0, right: 0, bottom: 150, alignItems: 'center' },
+  texto: { fontFamily: fuentes.cuerpo, fontSize: 24, lineHeight: 26, color: colors.textoSuave, textAlign: 'center', alignSelf: 'center', width: '76%', marginTop: 2 },
   boton: { marginTop: 10, width: 190, height: 74 },
   enlace: { fontFamily: fuentes.cuerpo, fontSize: 24, lineHeight: 26, color: colors.cafe, textDecorationLine: 'underline', marginTop: 6 },
   pie: { fontFamily: fuentes.cuerpo, fontSize: 22, lineHeight: 24, color: colors.textoSuave, marginTop: 6 },
@@ -209,6 +246,7 @@ const styles = StyleSheet.create({
   caja: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.5, borderColor: colors.cafe, alignItems: 'center', justifyContent: 'center' },
   cajaOn: { backgroundColor: colors.cafe },
   palomita: { color: '#fff', fontSize: 11, lineHeight: 13 },
+  lista: { marginTop: 10, alignSelf: 'center', alignItems: 'flex-start', gap: 2 },
   cursos: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', width: '84%', gap: 12, marginTop: 14 },
   nota: { width: '44%', height: 62, alignItems: 'center', justifyContent: 'center' },
   fondoNota: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
@@ -216,7 +254,7 @@ const styles = StyleSheet.create({
   tinte: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 4, backgroundColor: 'rgba(255, 200, 80, 0.35)' },
   textoNota: { fontFamily: fuentes.pixel, fontSize: 24, lineHeight: 26, color: '#7A6A55' },
   textoElegido: { color: '#4A3320' },
-  puntos: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 14 },
+  puntos: { position: 'absolute', left: 0, right: 0, bottom: 36, flexDirection: 'row', justifyContent: 'center', gap: 6 },
   punto: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D9D6BC' },
   puntoOn: { backgroundColor: colors.cafe },
 });

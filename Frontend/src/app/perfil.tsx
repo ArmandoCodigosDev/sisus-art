@@ -5,10 +5,12 @@ import { Image, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-na
 import { Texto as Text } from '@/components/Texto';
 
 import { BotonMancha } from '@/components/BotonMancha';
+import { ConfirmarSalir } from '@/components/ConfirmarSalir';
 import { FondoPantalla } from '@/components/FondoPantalla';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { avisosActivados, guardarAvisos } from '@/services/esperaArbol';
 import { cargarPerfil, COLORES_SELLO, PERFIL_INICIAL } from '@/services/perfilLocal';
+import { setPapelTapando } from '@/services/estadoPapel';
 import { borrarToken } from '@/services/tokenStorage';
 import { colors, fuentes } from '@/styles/colors';
 
@@ -45,9 +47,13 @@ export default function Perfil() {
     else setMensaje('Por ahora Sisus Art solo está en español');
   };
 
+  const [confirmando, setConfirmando] = useState(false);
+  // confirmado: pantalla de carga y de vuelta a "Aprende arte con calma"
   const cerrarSesion = async () => {
+    setConfirmando(false);
     await borrarToken();
-    setMensaje('Sesión cerrada'); // TODO: navegar a la pantalla de inicio de sesión
+    setPapelTapando(true);
+    router.replace({ pathname: '/cargando', params: { destino: 'salir' } } as never);
   };
 
   return (
@@ -77,9 +83,10 @@ export default function Perfil() {
             </View>
           </View>
 
-          <BotonMancha texto="Cerrar sesión" tamanoTexto={28} style={styles.salir} onPress={cerrarSesion} />
+          <BotonMancha texto="Cerrar sesión" tamanoTexto={28} style={styles.salir} onPress={() => setConfirmando(true)} />
           {mensaje !== '' && <Text style={styles.mensaje}>{mensaje}</Text>}
         </ScrollView>
+        <ConfirmarSalir visible={confirmando} onCancelar={() => setConfirmando(false)} onConfirmar={cerrarSesion} />
       </View>
     </SoloEnfocada>
   );

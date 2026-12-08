@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   // contenedor flotante: las pantallas llegan hasta abajo y el menú queda encima
   raiz: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 270, overflow: 'hidden' },
   papel: { position: 'absolute', left: '-14%', width: '140%', top: 86, aspectRatio: 472 / 346 },
-  fila: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 14, paddingTop: 188 },
+  fila: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 46, paddingTop: 188 },
   item: { alignItems: 'center', width: 72 },
   caja: { width: ICONO, height: ICONO, alignItems: 'center', justifyContent: 'center' },
   etiqueta: { fontFamily: fuentes.cuerpo, fontSize: 18, lineHeight: 20, marginTop: 2 },

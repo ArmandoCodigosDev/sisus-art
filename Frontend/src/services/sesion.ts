@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+import { guardar, leer } from '@/services/almacen';
+
 // Sesión local (sin API todavía): si ya inició y qué curso eligió.
 // TODO: reemplazar por POST /api/auth/login y el token JWT.
 export const CURSOS = [
@@ -17,6 +19,19 @@ export const getSesion = () => estado;
 export function elegirCurso(curso: number) {
   if (estado.curso === curso) return;
   estado = { ...estado, curso, unidad: 0 };
+  guardar('sisus_curso', String(curso)); // para no volver a preguntarlo al iniciar sesión
+  avisar();
+}
+// recuerda el curso con el que se quedó la cuenta (si no hay, Acuarela)
+export async function cargarCursoGuardado() {
+  const c = Number(await leer('sisus_curso'));
+  if (CURSOS.some((x) => x.id === c) && c !== estado.curso) {
+    estado = { ...estado, curso: c };
+    avisar();
+  }
+}
+export function cerrarSesionLocal() {
+  estado = { ...estado, activa: false, unidad: 0 };
   avisar();
 }
 export function elegirUnidad(unidad: number) {

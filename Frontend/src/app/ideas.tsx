@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Texto as Text } from '@/components/Texto';
-import Svg, { Path } from 'react-native-svg';
 
 import { BotonMancha } from '@/components/BotonMancha';
+import { Mariposa } from '@/components/Mariposa';
 import { FondoPantalla, RecorteForma } from '@/components/FondoPantalla';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { ESPERA_MS, formatear, iniciarEspera, obtenerProximo } from '@/services/esperaArbol';
@@ -13,6 +13,8 @@ import { colors, fuentes } from '@/styles/colors';
 const blanco = require('@/assets/images/fondo-blancoC.png');
 const pasto = require('@/assets/images/pasto.png');
 const arbol = require('@/assets/images/arbol.png');
+const hojaVerde = require('@/assets/images/hoja-arbol.png');
+const hojaNaranja = require('@/assets/images/hoja-arbol-naranja.png');
 
 // Hojitas del árbol (posición en % del árbol, giro). Se quedan en el árbol;
 // al sacudir cae una, crece y revela la idea para dibujar.
@@ -27,19 +29,31 @@ const HOJAS = [
   { x: 22, y: 38, giro: 20 },
   { x: 49, y: 46, giro: -20 },
 ];
-const PALABRAS = ['Agua', 'Color', 'Papel', 'Pincel', 'Mezcla', 'Luz', 'Textura', 'Sombra', 'Nubes', 'Flor'];
+const PALABRAS = [
+  'Un pez volando entre nubes',
+  'Tu taza favorita al amanecer',
+  'Un zorro con bufanda',
+  'Lluvia sobre una ventana',
+  'Un hongo con casita',
+  'Un gato en la luna',
+  'Una tetera con alas',
+  'Flores dentro de un frasco',
+  'Una ballena en el cielo',
+  'Un faro bajo la tormenta',
+  'Un pulpo con paraguas',
+  'Tu sueño de anoche',
+  'Un jardín en miniatura',
+  'El bosque de noche',
+  'Mariposas de acuarela',
+  'Un atardecer rosa',
+];
 
-const HOJA = 'M12 2 C20 6 22 14 12 22 C2 14 4 6 12 2 Z';
 const GRANDE = 150; // tamaño de la hoja que revela la palabra
 const nativo = Platform.OS !== 'web';
+const RELACION = 1.08; // alto / ancho de la hoja
 
-function Hoja({ tam, color, borde }: { tam: number; color: string; borde: string }) {
-  return (
-    <Svg width={tam} height={tam} viewBox="0 0 24 24">
-      <Path d={HOJA} fill={color} stroke={borde} strokeWidth={1.2} />
-      <Path d="M12 5 L12 20" stroke={borde} strokeWidth={0.8} />
-    </Svg>
-  );
+function Hoja({ tam, naranja }: { tam: number; naranja?: boolean }) {
+  return <Image source={naranja ? hojaNaranja : hojaVerde} style={{ width: tam, height: tam * RELACION }} resizeMode="contain" />;
 }
 
 function otroDistinto(max: number, anterior: number) {
@@ -54,6 +68,12 @@ export default function Ideas() {
   const [ocupado, setOcupado] = useState(false);
   const [activa, setActiva] = useState<{ i: number; palabra: string } | null>(null);
   const ultima = useRef({ hoja: -1, palabra: -1 });
+
+  // Mariposas posadas en el árbol: se van al sacudir y regresan pasado un rato
+  const [ronda, setRonda] = useState(0);
+  const [huyen, setHuyen] = useState(false);
+  const volver = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (volver.current) clearTimeout(volver.current); }, []);
 
   // Espera de 5 min entre sacudidas (se guarda, así sigue aunque cambies de sección o cierres la app)
   const [proximo, setProximo] = useState(0);
@@ -88,6 +108,9 @@ export default function Ideas() {
     if (ocupado || esperando) return;
     setOcupado(true);
     setActiva(null);
+    setHuyen(true);
+    if (volver.current) clearTimeout(volver.current);
+    volver.current = setTimeout(() => { setHuyen(false); setRonda((r) => r + 1); }, 14000);
     setProximo(Date.now() + ESPERA_MS);
     setAhora(Date.now());
     iniciarEspera().then(setProximo);
@@ -100,7 +123,7 @@ export default function Ideas() {
     ultima.current = { hoja: i, palabra: w };
 
     const temblor = (v: number) => Animated.timing(sacudida, { toValue: v, duration: 70, useNativeDriver: nativo });
-    Animated.sequence([temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(0.5), temblor(0)]).start(() => {
+    Animated.sequence([temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(0.5), temblor(0)]).start(() => {
       setActiva({ i, palabra: PALABRAS[w] });
       Animated.sequence([
         Animated.timing(caida, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.quad), useNativeDriver: nativo }),
@@ -141,11 +164,31 @@ export default function Ideas() {
 
           {HOJAS.map((hoja, i) =>
             activa?.i === i ? null : (
-              <View key={i} style={[styles.hoja, { left: `${hoja.x}%`, top: `${hoja.y}%`, transform: [{ rotate: `${hoja.giro}deg` }] }]}>
-                <Hoja tam={30} color="#6BBF73" borde="#3F8F4F" />
-              </View>
+              <Animated.View
+                key={i}
+                style={[
+                  styles.hoja,
+                  {
+                    left: `${hoja.x}%`,
+                    top: `${hoja.y}%`,
+                    transform: [
+                      { translateY: sacudida.interpolate({ inputRange: [-1, 1], outputRange: [-5 - (i % 3) * 2, 5 + (i % 3) * 2] }) },
+                      { rotate: sacudida.interpolate({ inputRange: [-1, 1], outputRange: [`${hoja.giro - 22 * (i % 2 ? 1 : -1)}deg`, `${hoja.giro + 22 * (i % 2 ? 1 : -1)}deg`] }) },
+                    ],
+                  },
+                ]}
+              >
+                <Hoja tam={30} />
+              </Animated.View>
             ),
           )}
+
+
+          {/* mariposas encima del árbol y de las hojas; la segunda va volteada al otro lado */}
+          <Mariposa key={`a${ronda}`} sale={huyen} ritmo={1.8} style={{ left: '14%', top: '26%' }} />
+          <View style={{ position: 'absolute', left: '74%', top: '27%', transform: [{ scaleX: -1 }] }} pointerEvents="none">
+            <Mariposa key={`b${ronda}`} sale={huyen} ritmo={2.2} retraso={2500} />
+          </View>
 
           {/* la hoja que cae: baja con vaivén, crece y muestra la palabra */}
           {activa && (
@@ -154,7 +197,7 @@ export default function Ideas() {
                 styles.caida,
                 {
                   left: sx - GRANDE / 2,
-                  top: sy - GRANDE / 2,
+                  top: sy - (GRANDE * RELACION) / 2,
                   opacity: visible,
                   transform: [
                     { translateX: caida.interpolate({ inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1, 2], outputRange: [0, 14, -12, 10, -6, 0, centro.x - sx] }) },
@@ -166,9 +209,9 @@ export default function Ideas() {
               ]}
             >
               <Pressable onPress={cerrar} style={styles.caidaToque}>
-                <Hoja tam={GRANDE} color="#6BBF73" borde="#3F8F4F" />
+                <Hoja tam={GRANDE} />
                 <Animated.View style={[StyleSheet.absoluteFill, { opacity: caida.interpolate({ inputRange: [1, 2], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
-                  <Hoja tam={GRANDE} color="#F4A261" borde="#C46B2D" />
+                  <Hoja tam={GRANDE} naranja />
                 </Animated.View>
               </Pressable>
               <Animated.Text
@@ -194,13 +237,13 @@ export default function Ideas() {
 const styles = StyleSheet.create({
   raiz: { flex: 1 },
   pasto: { position: 'absolute', height: 420 },
-  titulo: { position: 'absolute', top: '17%', width: '100%', textAlign: 'center', fontFamily: fuentes.cuerpo, fontSize: 40, lineHeight: 42, color: colors.cafe },
-  arbol: { position: 'absolute', left: '7%', width: '86%', top: '20%', aspectRatio: 1 },
+  titulo: { position: 'absolute', top: '19%', width: '100%', textAlign: 'center', fontFamily: fuentes.pixel, fontSize: 60, lineHeight: 62, color: '#B1AF9B' },
+  arbol: { position: 'absolute', left: '10%', width: '80%', top: '24%', aspectRatio: 1 },
   arbolImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   hoja: { position: 'absolute' },
-  caida: { position: 'absolute', width: GRANDE, height: GRANDE, alignItems: 'center', justifyContent: 'center' },
-  caidaToque: { width: GRANDE, height: GRANDE },
-  palabra: { position: 'absolute', fontFamily: fuentes.titulo, fontSize: 26, color: colors.cafeOscuro, textAlign: 'center' },
+  caida: { position: 'absolute', width: GRANDE, height: GRANDE * RELACION, alignItems: 'center', justifyContent: 'center' },
+  caidaToque: { width: GRANDE, height: GRANDE * RELACION },
+  palabra: { position: 'absolute', width: GRANDE * 0.6, fontFamily: fuentes.titulo, fontSize: 19, lineHeight: 21, color: colors.cafeOscuro, textAlign: 'center' },
   boton: { position: 'absolute', right: 14, top: '55%', marginTop: 20, width: 190, height: 74 },
   botonEspera: { opacity: 0.55 },
 });

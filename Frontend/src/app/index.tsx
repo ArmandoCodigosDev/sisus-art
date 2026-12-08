@@ -42,7 +42,7 @@ export default function Inicio() {
   const cambio = useRef<PapelCambioRef>(null);
   // al cambiar de unidad sale la pantalla de carga
   const cambiarUnidad = (n: number) => {
-    if (n !== unidad) cambio.current?.pasar(() => elegirUnidad(n));
+    if (n !== unidad) elegirUnidad(n);
   };
   if (!sesion.activa) return <Redirect href={'/bienvenida' as never} />; // primero inicia sesión
   return (

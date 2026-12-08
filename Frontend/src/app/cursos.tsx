@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Texto as Text } from '@/components/Texto';
 
+import { ConfirmarSalir } from '@/components/ConfirmarSalir';
 import { FondoPantalla } from '@/components/FondoPantalla';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { elegirCurso, useSesion } from '@/services/sesion';
@@ -67,6 +68,14 @@ function Nota({ n, elegida, onPress }: { n: NotaData; elegida: boolean; onPress:
 
 export default function Cursos() {
   const { curso: elegido } = useSesion(); // el curso elegido al iniciar sesión
+  const [nuevo, setNuevo] = useState(NOTAS[0]); // curso que se quiere elegir
+  const [pregunta, setPregunta] = useState(false);
+  const actual = NOTAS.find((n) => n.id === elegido);
+  const tocar = (n: NotaData) => {
+    if (n.id === elegido) return;
+    setNuevo(n);
+    setPregunta(true);
+  };
   const balanceo = useVaiven(3200); // el tablero cuelga de la cuerda y se mece
   const saludo = useVaiven(900); // la patita saluda como parabrisas
 
@@ -81,7 +90,7 @@ export default function Cursos() {
         <Animated.View style={[styles.tablero, { transform: [{ rotate: mecer }] }]}>
           <Image source={tablero} style={styles.rellenar} resizeMode="contain" />
           {NOTAS.map((n) => (
-            <Nota key={n.id} n={n} elegida={n.id === elegido} onPress={() => elegirCurso(n.id)} />
+            <Nota key={n.id} n={n} elegida={n.id === elegido} onPress={() => tocar(n)} />
           ))}
         </Animated.View>
 
@@ -95,6 +104,18 @@ export default function Cursos() {
               style={[styles.patita, { transform: [{ rotate: saludar }] }]}
             />
         </View>
+
+        <ConfirmarSalir
+          visible={pregunta}
+          titulo={`¿Cambiar a ${nuevo.titulo}?`}
+          texto={actual ? `Dejarás ${actual.titulo} por ${nuevo.titulo}.` : `Empezarás ${nuevo.titulo}.`}
+          si="Sí, cambiar"
+          onCancelar={() => setPregunta(false)}
+          onConfirmar={() => {
+            elegirCurso(nuevo.id);
+            setPregunta(false);
+          }}
+        />
       </View>
     </SoloEnfocada>
   );

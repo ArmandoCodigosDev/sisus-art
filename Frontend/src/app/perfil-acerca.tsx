@@ -15,10 +15,10 @@ export default function Acerca() {
       <Text style={styles.version}>Versión {version}</Text>
       <View style={styles.caja}>
         <Text style={styles.texto}>
-          Sisus Art es un lugar tranquilo para aprender arte a tu ritmo, de la mano de Mamá, una gata calmada y dormilona.
+          Sisus Art es un lugar tranquilo para aprender arte a tu ritmo. Está inspirada en Mamá, una gata calmada y dormilona que aparece en los logos y los íconos.
         </Text>
         <Text style={styles.texto}>
-          Aquí encuentras lecciones en video, cursos de acuarela, óleo, dibujo y acrílico, y un árbol que te regala ideas para tu próximo dibujo.
+          Aquí encuentras lecciones en video de otros artistas de YouTube, cursos de acuarela, óleo, dibujo y acrílico, y un árbol que te regala ideas para tu próximo dibujo. Los videos pertenecen a sus creadores.
         </Text>
         <Text style={styles.texto}>Hecho con cariño para que crear se sienta como estar en casa.</Text>
       </View>

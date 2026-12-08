@@ -39,7 +39,7 @@ export default function Inicio() {
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 150 }]}>
         <Libreta pestanas={UNIDADES} activa={unidad} onSeleccionar={setUnidad}>
           <View style={styles.contenido}>
-          {lecciones.length === 0 && <Text style={styles.pronto}>Mamá está preparando esta unidad…</Text>}
+          {lecciones.length === 0 && <Text style={styles.pronto}>Esta unidad llegará pronto…</Text>}
           {lecciones.map((l) => (
             <Pressable key={l.id} style={styles.leccion} onPress={() => abrir(l.id)}>
               <Image source={sello} style={styles.sello} resizeMode="contain" />

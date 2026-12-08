@@ -72,7 +72,7 @@ export async function iniciarEspera(): Promise<number> {
     if (anterior) await Notifications.cancelScheduledNotificationAsync(anterior);
     if (avisar && (await permitirAvisos(Notifications))) {
       const id = await Notifications.scheduleNotificationAsync({
-        content: { title: 'El Árbol de las Ideas ya está listo 🌳', body: 'Mamá dice: ven a sacudirlo para una nueva idea.' },
+        content: { title: 'El Árbol de las Ideas ya está listo 🌳', body: 'Ven a sacudirlo para una nueva idea.' },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: ESPERA_MS / 1000, channelId: CANAL },
       });
       await guardar(CLAVE_AVISO, id);

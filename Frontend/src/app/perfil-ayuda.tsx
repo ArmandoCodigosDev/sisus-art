@@ -8,7 +8,7 @@ import { colors, fuentes } from '@/styles/colors';
 const CORREO_AYUDA = 'ayuda@sisusart.app'; // TODO: poner el correo real de soporte
 
 const PREGUNTAS = [
-  { p: '¿Cómo empiezo una lección?', r: 'En Aprende elige una unidad, toca una lección o pulsa «Iniciar». Mamá preparará el video para ti.' },
+  { p: '¿Cómo empiezo una lección?', r: 'En Aprende elige una unidad, toca una lección o pulsa «Iniciar». Se abrirá el video de la lección.' },
   { p: '¿Cómo cambio de unidad?', r: 'Toca las pestañas 1, 2 o 3 de la libreta. La pestaña seleccionada se ve del color de la hoja.' },
   { p: '¿Qué es el Árbol de las Ideas?', r: 'En Ideas sacudes el árbol y cae una hoja con una palabra para inspirar tu próximo dibujo. Después debe descansar 5 minutos.' },
   { p: '¿Cómo recibo el aviso del árbol?', r: 'Activa «Notificaciones» en Yo y acepta el permiso. Te avisaremos cuando el árbol pueda sacudirse otra vez.' },

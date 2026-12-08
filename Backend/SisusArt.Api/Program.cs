@@ -24,11 +24,17 @@ builder.Services.AddScoped<CursoService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ProgresoService>();
 builder.Services.AddScoped<ArbolService>();
-builder.Services.AddScoped<LessonService>(); // prototipo inicial, se puede borrar despues
+builder.Services.AddScoped<PerfilService>();
 
 // JWT
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Falta Jwt:Key en appsettings.json");
+
+// La clave de ejemplo de appsettings.json esta en GitHub: solo sirve para desarrollo.
+// Fuera de Development hay que darla con una variable de entorno (Jwt__Key) o user-secrets.
+if (!builder.Environment.IsDevelopment() && jwtKey.StartsWith("CAMBIA-"))
+    throw new InvalidOperationException(
+        "Jwt:Key sigue con el valor de ejemplo. Configura Jwt__Key como variable de entorno.");
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -68,6 +74,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseCors("AllowFrontend");
+// Sirve los archivos de wwwroot, por ejemplo /ilustraciones/acuarela-01.png
+app.UseStaticFiles();
 // Sin UseHttpsRedirection: la app movil llama por http en desarrollo.
 app.UseAuthentication();
 app.UseAuthorization();

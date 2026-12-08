@@ -10,14 +10,8 @@ public class DatabaseInitializer(DbConnectionFactory factory)
         using var connection = factory.Create();
 
         connection.Execute("""
-        -- Prototipo inicial (se puede borrar cuando ya no se use LessonsController)
-        CREATE TABLE IF NOT EXISTS Lessons (
-            Id INTEGER PRIMARY KEY AUTOINCREMENT,
-            Title TEXT NOT NULL,
-            Technique TEXT NOT NULL,
-            Level TEXT NOT NULL,
-            Summary TEXT NOT NULL
-        );
+        -- Tabla del prototipo inicial (LessonsController), ya no se usa.
+        DROP TABLE IF EXISTS Lessons;
 
         CREATE TABLE IF NOT EXISTS Curso (
             Id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,7 +46,10 @@ public class DatabaseInitializer(DbConnectionFactory factory)
             Nombre        TEXT NOT NULL,
             Correo        TEXT NOT NULL UNIQUE COLLATE NOCASE,
             PasswordHash  TEXT NOT NULL,
-            FechaRegistro TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+            FechaRegistro TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+            Apodo         TEXT,
+            Bio           TEXT NOT NULL DEFAULT '',
+            Sello         INTEGER NOT NULL DEFAULT 0
         );
 
         CREATE TABLE IF NOT EXISTS Progreso (
@@ -71,11 +68,37 @@ public class DatabaseInitializer(DbConnectionFactory factory)
         );
         """);
 
+        Migrar(connection);
         Seed(connection);
     }
 
+    // Cambios para bases de datos que ya existian antes (CREATE TABLE IF NOT EXISTS
+    // no agrega columnas nuevas a una tabla que ya esta creada).
+    private static void Migrar(Microsoft.Data.Sqlite.SqliteConnection connection)
+    {
+        var columnas = connection.Query<string>("SELECT name FROM pragma_table_info('Usuario');").ToHashSet();
+        if (!columnas.Contains("Apodo"))
+            connection.Execute("ALTER TABLE Usuario ADD COLUMN Apodo TEXT;");
+        if (!columnas.Contains("Bio"))
+            connection.Execute("ALTER TABLE Usuario ADD COLUMN Bio TEXT NOT NULL DEFAULT '';");
+        if (!columnas.Contains("Sello"))
+            connection.Execute("ALTER TABLE Usuario ADD COLUMN Sello INTEGER NOT NULL DEFAULT 0;");
+
+        // El apodo es opcional, pero si se pone no se puede repetir (sin importar mayusculas).
+        connection.Execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS IX_Usuario_Apodo ON Usuario (Apodo COLLATE NOCASE);");
+
+        // Las lecciones de ejemplo traian 'REEMPLAZAR_n' como video: se cambia por el de prueba.
+        connection.Execute("UPDATE Leccion SET UrlVideo = @url WHERE UrlVideo LIKE '%REEMPLAZAR%';",
+            new { url = VideoDePrueba });
+    }
+
+    // Video de prueba (clase de acuarela para principiantes), el mismo que usa el frontend.
+    // TODO: poner el video real de cada leccion.
+    private const string VideoDePrueba = "https://www.youtube.com/watch?v=on3OEbFL_ww";
+
     // Solo siembra si las tablas estan vacias, asi se puede llamar en cada arranque.
-    // Las lecciones 3 a 5, las URLs de video y las palabras son EJEMPLOS: reemplazalos.
+    // Las lecciones 3 a 5, el video de prueba y las palabras son EJEMPLOS: reemplazalos.
     private static void Seed(Microsoft.Data.Sqlite.SqliteConnection connection)
     {
         using var tx = connection.BeginTransaction();
@@ -140,7 +163,7 @@ public class DatabaseInitializer(DbConnectionFactory factory)
             {
                 seccionId,
                 titulo,
-                url = $"https://www.youtube.com/watch?v=REEMPLAZAR_{numero}",
+                url = VideoDePrueba,
                 texto,
                 ilustracion = $"/ilustraciones/acuarela-{numero:00}.png",
                 orden

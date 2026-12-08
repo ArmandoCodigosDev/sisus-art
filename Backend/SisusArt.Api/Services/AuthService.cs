@@ -23,7 +23,10 @@ public class AuthService(IUsuarioRepository usuarios, IConfiguration configurati
             // Nunca se guarda la contrasena, solo su hash.
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
         };
-        usuario.Id = await usuarios.CrearAsync(usuario);
+        // null si otro registro con el mismo correo se guardo justo antes.
+        var id = await usuarios.CrearAsync(usuario);
+        if (id is null) return null;
+        usuario.Id = id.Value;
 
         return CrearRespuesta(usuario);
     }
@@ -36,6 +39,17 @@ public class AuthService(IUsuarioRepository usuarios, IConfiguration configurati
             return null;
 
         return CrearRespuesta(usuario);
+    }
+
+    // Devuelve false si la contrasena actual no coincide (o el usuario ya no existe).
+    public async Task<bool> CambiarClaveAsync(int usuarioId, CambiarClaveRequest request)
+    {
+        var usuario = await usuarios.ObtenerPorIdAsync(usuarioId);
+        if (usuario is null || !BCrypt.Net.BCrypt.Verify(request.Actual, usuario.PasswordHash))
+            return false;
+
+        await usuarios.ActualizarPasswordAsync(usuarioId, BCrypt.Net.BCrypt.HashPassword(request.Nueva));
+        return true;
     }
 
     private AuthResponse CrearRespuesta(Usuario usuario)

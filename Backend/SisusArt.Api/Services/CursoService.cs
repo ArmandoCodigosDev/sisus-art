@@ -42,6 +42,7 @@ public class CursoService(ICursoRepository cursos)
         var l = await cursos.ObtenerLeccionAsync(id);
         return l is null
             ? null
-            : new LeccionDetalleDto(l.Id, l.SeccionId, l.Titulo, l.UrlVideo, l.TextoExplicativo, l.UrlIlustracion, l.Orden);
+            : new LeccionDetalleDto(l.Id, l.SeccionId, l.Titulo, l.UrlVideo, YouTube.ExtraerId(l.UrlVideo),
+                l.TextoExplicativo, l.UrlIlustracion, l.Orden);
     }
 }

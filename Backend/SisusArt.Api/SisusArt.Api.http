@@ -1,6 +1,58 @@
-@SisusArt.Api_HostAddress = http://localhost:5107
+# Pruebas rapidas de la API (VS Code con REST Client, o Visual Studio / Rider).
+# 1) Corre "register" o "login", copia el token de la respuesta y pegalo en @token.
 
-GET {{SisusArt.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+@host = http://localhost:5000/api
+@token = PEGA_AQUI_EL_TOKEN
 
-###
+### Registro
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{ "nombre": "Kristell", "correo": "kristell@correo.com", "password": "Acuarela1" }
+
+### Login
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "correo": "kristell@correo.com", "password": "Acuarela1" }
+
+### Cursos
+GET {{host}}/cursos
+
+### Detalle de un curso (secciones y lecciones)
+GET {{host}}/cursos/1
+
+### Una leccion (trae youtubeId)
+GET {{host}}/lecciones/1
+
+### Palabra del Arbol de las Ideas
+GET {{host}}/arbol
+
+### Mi perfil
+GET {{host}}/perfil
+Authorization: Bearer {{token}}
+
+### Editar mi perfil
+PUT {{host}}/perfil
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Kristell", "apodo": "kristell", "correo": "kristell@correo.com", "bio": "Me gusta pintar", "sello": 2 }
+
+### Cambiar contrasena
+PUT {{host}}/auth/cambiar-clave
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "actual": "Acuarela1", "nueva": "Acuarela2" }
+
+### Completar una leccion
+POST {{host}}/progreso
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "leccionId": 1 }
+
+### Mi progreso (cambia 1 por tu usuarioId)
+GET {{host}}/progreso/1
+Authorization: Bearer {{token}}

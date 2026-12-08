@@ -8,7 +8,8 @@ namespace SisusArt.Api.Controllers;
 [Route("api/[controller]")]
 public class ArbolController(ArbolService arbolService) : ControllerBase
 {
-    // GET /api/arbol/palabra -> palabra aleatoria del Arbol de las Ideas
+    // GET /api/arbol  o  GET /api/arbol/palabra -> palabra aleatoria del Arbol de las Ideas
+    [HttpGet]
     [HttpGet("palabra")]
     public async Task<ActionResult<PalabraDto>> GetPalabra()
     {

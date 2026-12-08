@@ -10,6 +10,6 @@ public class RegistroRequest
     [Required, EmailAddress, StringLength(150)]
     public string Correo { get; set; } = string.Empty;
 
-    [Required, StringLength(100, MinimumLength = 6)]
+    [Required, RegularExpression(ReglasPassword.Patron, ErrorMessage = ReglasPassword.Mensaje)]
     public string Password { get; set; } = string.Empty;
 }

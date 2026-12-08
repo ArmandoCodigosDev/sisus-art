@@ -1,115 +1,116 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { useEffect } from 'react';
 import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BotonMancha } from '@/components/BotonMancha';
-import { FondoPantalla } from '@/components/FondoPantalla';
-import { Libreta } from '@/components/Libreta';
+import { VideoYouTube } from '@/components/VideoYouTube';
 import { LECCIONES } from '@/data/lecciones';
 import type { Leccion } from '@/data/lecciones';
 import { colors, fuentes } from '@/styles/colors';
 
-const madera = require('@/assets/images/fondo-cafe.png');
-const verde = require('@/assets/images/fondo-verde.png');
+const fondo = require('@/assets/images/fondo-beige.png');
+const lineas = require('@/assets/images/lineas.png');
+const flecha = require('@/assets/images/flecha.png');
+const huella = require('@/assets/images/huella-beige.png');
+const manchas = require('@/assets/images/manchas.png');
 const sello = require('@/assets/images/sello-small.png');
 
-// Marco del video: madera + papel crema, como la libreta.
-function MarcoVideo({ url }: { url: string | null }) {
-  const player = useVideoPlayer(url, (p) => {
+function Reproductor({ leccion, onListo }: { leccion: Leccion; onListo?: () => void }) {
+  const player = useVideoPlayer(leccion.youtubeId ? null : leccion.videoUrl, (p) => {
     p.loop = false;
   });
+  useEffect(() => {
+    if (!leccion.youtubeId) onListo?.(); // sin YouTube no hay nada que esperar
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leccion.id]);
+  if (leccion.youtubeId) return <VideoYouTube id={leccion.youtubeId} onListo={onListo} />;
+  if (leccion.videoUrl) {
+    return <VideoView player={player} style={styles.llenar} nativeControls fullscreenOptions={{ enable: true }} contentFit="contain" />;
+  }
   return (
-    <View style={styles.marco}>
-      <View style={styles.papel}>
-        <View style={styles.pantalla}>
-          {url ? (
-            <VideoView player={player} style={styles.video} nativeControls fullscreenOptions={{ enable: true }} contentFit="contain" />
-          ) : (
-            <View style={styles.vacio}>
-              <Image source={sello} style={styles.selloVacio} resizeMode="contain" />
-              <Text style={styles.vacioTexto}>El video de esta lección llegará pronto</Text>
-            </View>
-          )}
-        </View>
-      </View>
+    <View style={styles.vacio}>
+      <Image source={sello} style={styles.selloVacio} resizeMode="contain" />
+      <Text style={styles.vacioTexto}>El video de esta lección llegará pronto</Text>
     </View>
   );
 }
 
-type Props = { leccion: Leccion; onVolver: () => void; onSeleccionar: (id: number) => void };
+type Props = { leccion: Leccion; onVolver: () => void; onSeleccionar: (id: number) => void; onTerminar?: () => void; onVideoListo?: () => void };
 
-// Pantalla de la lección. Estructura (de arriba hacia abajo):
-//   1. barra:    botón "Volver" (papel crema) + avance "1 de 2"
-//   2. título:   unidad, nombre y resumen de la lección
-//   3. video:    marco de madera con papel crema
-//   4. libreta:  "Lo que aprenderás" + botón Siguiente / Terminar
-export function VistaLeccion({ leccion, onVolver, onSeleccionar }: Props) {
+// Pantalla de la lección (diseño de Figma "Android Compact - 21"), de arriba a abajo:
+//   fondo beige punteado + líneas cosidas · flecha (volver) · título · video · descripción · Siguiente.
+// A ella se llega desde /cargando (pantalla de carga) con un fundido.
+export function VistaLeccion({ leccion, onVolver, onSeleccionar, onTerminar, onVideoListo }: Props) {
   const insets = useSafeAreaInsets();
   const indice = LECCIONES.findIndex((l) => l.id === leccion.id);
   const siguiente = LECCIONES[indice + 1];
 
   return (
-    // fondo propio de madera: esta pantalla va completa y no deja ver lo de abajo
-    <ImageBackground source={madera} style={styles.raiz} resizeMode="cover">
-      <FondoPantalla fuente={verde} />
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 118 }]} showsVerticalScrollIndicator={false}>
-        <View style={styles.barra}>
-          <Pressable onPress={onVolver} style={({ pressed }) => [styles.volver, pressed && { opacity: 0.8 }]} hitSlop={10} accessibilityRole="button" accessibilityLabel="Volver">
-            <Text style={styles.volverTexto}>‹ Volver</Text>
-          </Pressable>
+    <ImageBackground source={fondo} style={styles.raiz} resizeMode="cover">
+      <Image source={lineas} style={styles.lineas} resizeMode="contain" pointerEvents="none" />
+      <Image source={huella} style={styles.huella} resizeMode="contain" pointerEvents="none" />
+      <Image source={manchas} style={styles.manchas} resizeMode="contain" pointerEvents="none" />
+
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 100 }]} showsVerticalScrollIndicator={false}>
+        {/* flecha: regresa a la pantalla anterior */}
+        <Pressable onPress={onVolver} hitSlop={14} style={({ pressed }) => [styles.flechaToque, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Volver">
+          <Image source={flecha} style={styles.flecha} resizeMode="contain" />
+        </Pressable>
+
+        <Text style={styles.titulo}>{leccion.titulo.replace(':', '')}</Text>
+        <Text style={styles.subtitulo}>{leccion.detalle}</Text>
+
+        <View style={styles.marco}>
+          <View style={styles.pantalla}>
+            <Reproductor key={leccion.id} leccion={leccion} onListo={onVideoListo} />
+          </View>
         </View>
 
-        <View style={styles.filaUnidad}>
-          <Text style={styles.unidad}>{`${leccion.unidad} unidad`}</Text>
-          <View style={styles.avance}>
+        <Text style={styles.descripcion}>{leccion.descripcion}</Text>
+
+        <View style={styles.pie}>
+          <View style={styles.puntos}>
             {LECCIONES.map((l) => (
               <View key={l.id} style={[styles.punto, l.id === leccion.id && styles.puntoActivo]} />
             ))}
-            <Text style={styles.avanceTexto}>{`${indice + 1} de ${LECCIONES.length}`}</Text>
+            <Text style={styles.avance}>{`${indice + 1} de ${LECCIONES.length}`}</Text>
           </View>
-        </View>
-        <Text style={styles.titulo}>{leccion.titulo}</Text>
-        <Text style={styles.subtitulo}>{leccion.detalle}</Text>
-
-        <MarcoVideo key={leccion.id} url={leccion.videoUrl} />
-
-        <Libreta>
-          <Text style={styles.libretaTitulo}>Lo que aprenderás</Text>
-          <Text style={styles.libretaTexto}>{leccion.descripcion}</Text>
           <BotonMancha
             texto={siguiente ? 'Siguiente' : 'Terminar'}
-            tamanoTexto={36}
+            tamanoTexto={34}
             style={styles.siguiente}
-            onPress={() => (siguiente ? onSeleccionar(siguiente.id) : onVolver())}
+            onPress={() => (siguiente ? onSeleccionar(siguiente.id) : (onTerminar ?? onVolver)())}
           />
-        </Libreta>
+        </View>
       </ScrollView>
     </ImageBackground>
   );
 }
 
+const GRIS = '#A5A38A';
+
 const styles = StyleSheet.create({
-  raiz: { flex: 1, backgroundColor: '#E0BE8E' },
-  scroll: { paddingBottom: 250 },
-  barra: { flexDirection: 'row', marginHorizontal: 20, marginBottom: 10 },
-  filaUnidad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: 22 },
-  volver: { backgroundColor: colors.crema, borderRadius: 18, borderWidth: 2, borderColor: colors.tan, paddingHorizontal: 14, paddingVertical: 2 },
-  volverTexto: { fontFamily: fuentes.cuerpo, fontSize: 26, lineHeight: 30, color: colors.cafe },
-  avance: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.crema, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4 },
-  punto: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.tan },
-  puntoActivo: { backgroundColor: colors.cafe },
-  avanceTexto: { fontFamily: fuentes.pixel, fontSize: 18, lineHeight: 18, color: colors.cafe, marginLeft: 2 },
-  unidad: { fontFamily: fuentes.pixel, fontSize: 20, color: colors.cafe, marginLeft: 26 },
-  titulo: { fontFamily: fuentes.titulo, fontSize: 26, lineHeight: 30, color: colors.cafeOscuro, marginLeft: 26 },
-  subtitulo: { fontFamily: fuentes.cuerpo, fontSize: 26, lineHeight: 26, color: colors.cafeOscuro, marginLeft: 26, marginBottom: 12 },
-  marco: { marginHorizontal: 22, backgroundColor: '#A98B65', borderRadius: 24, padding: 7, transform: [{ rotate: '-1deg' }], marginBottom: 18 },
-  papel: { backgroundColor: colors.crema, borderRadius: 18, padding: 7 },
+  raiz: { flex: 1, backgroundColor: '#E3E1C5' },
+  llenar: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  lineas: { position: 'absolute', top: 28, left: '24%', width: '80%', aspectRatio: 332 / 205 },
+  huella: { position: 'absolute', right: -6, bottom: 150, width: 190, aspectRatio: 249 / 166 },
+  manchas: { position: 'absolute', left: 6, bottom: 215, width: 32, height: 52 },
+  scroll: { paddingBottom: 60 },
+  flechaToque: { alignSelf: 'flex-start', marginLeft: 26, marginBottom: 14 },
+  flecha: { width: 52, height: 50 },
+  titulo: { fontFamily: fuentes.titulo, fontSize: 24, lineHeight: 28, color: GRIS, marginHorizontal: 26 },
+  subtitulo: { fontFamily: fuentes.cuerpo, fontSize: 26, lineHeight: 26, color: GRIS, marginHorizontal: 26, marginBottom: 12 },
+  marco: { marginHorizontal: 20, padding: 6, borderRadius: 18, backgroundColor: colors.crema, shadowColor: '#7A6A55', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   pantalla: { aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: '#3A2E22' },
-  video: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   vacio: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.crema },
   selloVacio: { width: 54, height: 52, opacity: 0.8 },
   vacioTexto: { fontFamily: fuentes.cuerpo, fontSize: 22, color: colors.textoSuave, marginTop: 4 },
-  libretaTitulo: { fontFamily: fuentes.titulo, fontSize: 20, lineHeight: 24, color: '#B3B19A' },
-  libretaTexto: { fontFamily: fuentes.cuerpo, fontSize: 25, lineHeight: 25, color: '#8C8A76' },
-  siguiente: { position: 'absolute', right: -6, bottom: -14, width: 190, height: 74 },
+  descripcion: { fontFamily: fuentes.cuerpo, fontSize: 26, lineHeight: 26, color: GRIS, marginHorizontal: 26, marginTop: 16 },
+  pie: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 20, marginTop: 14 },
+  puntos: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  punto: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#D3D1B8' },
+  puntoActivo: { backgroundColor: colors.cafe },
+  avance: { fontFamily: fuentes.pixel, fontSize: 18, lineHeight: 18, color: GRIS, marginLeft: 2 },
+  siguiente: { width: 190, height: 74 },
 });

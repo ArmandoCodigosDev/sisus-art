@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { iconAprende, iconCursos, iconIdeas, iconYo } from '@/assets/icons/iconos';
+import { usePapelTapando } from '@/services/estadoPapel';
 import { colors, fuentes } from '@/styles/colors';
 
 const losaMenu = require('@/assets/images/Menu-fondo.png');
@@ -20,6 +21,8 @@ const ITEMS: Record<string, { etiqueta: string; svg: string; ancho: number; alto
 // pegado abajo y recortado por la pantalla (como en Figma). Los botones van alineados en una sola fila.
 export function MenuInferior({ state, navigateToTab }: BottomTabBarProps) {
   const actual = state.routes[state.index]?.name ?? '';
+  const papelTapando = usePapelTapando();
+  if (actual === 'cargando' || actual === 'leccion' || papelTapando) return null; // carga y lecciones van sin menú
   return (
     <View style={styles.raiz} pointerEvents="box-none">
       <Image source={losaMenu} style={styles.papel} resizeMode="stretch" pointerEvents="none" />
@@ -28,7 +31,8 @@ export function MenuInferior({ state, navigateToTab }: BottomTabBarProps) {
           const item = ITEMS[ruta.name];
           if (!item) return null;
           // la pantalla de lección cuenta como "Aprende"
-          const activo = actual === ruta.name || (ruta.name === 'index' && actual === 'leccion');
+          const activo = actual === ruta.name || (ruta.name === 'index' && actual === 'leccion') ||
+            (ruta.name === 'perfil' && actual.startsWith('perfil-'));
           const color = activo ? colors.cafe : colors.tan;
           const xml = item.svg.replace(/#CFCDB3/g, color);
           return (
@@ -54,7 +58,7 @@ export function MenuInferior({ state, navigateToTab }: BottomTabBarProps) {
 const styles = StyleSheet.create({
   // contenedor flotante: las pantallas llegan hasta abajo y el menú queda encima
   raiz: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 270, overflow: 'hidden' },
-  papel: { position: 'absolute', left: '-19%', width: '140%', top: 46, aspectRatio: 472 / 346 },
+  papel: { position: 'absolute', left: '-14%', width: '140%', top: 86, aspectRatio: 472 / 346 },
   fila: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 14, paddingTop: 188 },
   item: { alignItems: 'center', width: 72 },
   caja: { width: ICONO, height: ICONO, alignItems: 'center', justifyContent: 'center' },

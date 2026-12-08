@@ -6,5 +6,5 @@ export function Logo() {
 }
 
 const styles = StyleSheet.create({
-  logo: { position: 'absolute', top: 44, left: 14, width: 118, height: 62 },
+  logo: { position: 'absolute', top: 54, left: 24, width: 118, height: 62 },
 });

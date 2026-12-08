@@ -1,13 +1,14 @@
-import { useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { BotonMancha } from '@/components/BotonMancha';
-import { FondoPantalla, RecorteInclinado } from '@/components/FondoPantalla';
+import { FondoPantalla, RecorteForma } from '@/components/FondoPantalla';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
+import { ESPERA_MS, formatear, iniciarEspera, obtenerProximo } from '@/services/esperaArbol';
 import { colors, fuentes } from '@/styles/colors';
 
-const blanco = require('@/assets/images/fondo-blanco.png');
+const blanco = require('@/assets/images/fondo-blancoC.png');
 const pasto = require('@/assets/images/pasto.png');
 const arbol = require('@/assets/images/arbol.png');
 
@@ -46,10 +47,35 @@ function otroDistinto(max: number, anterior: number) {
 }
 
 export default function Ideas() {
+  const { width: ancho } = useWindowDimensions();
   const [lado, setLado] = useState(336);
   const [ocupado, setOcupado] = useState(false);
   const [activa, setActiva] = useState<{ i: number; palabra: string } | null>(null);
   const ultima = useRef({ hoja: -1, palabra: -1 });
+
+  // Espera de 5 min entre sacudidas (se guarda, así sigue aunque cambies de sección o cierres la app)
+  const [proximo, setProximo] = useState(0);
+  const [ahora, setAhora] = useState(Date.now());
+  useEffect(() => {
+    obtenerProximo().then((t) => {
+      setProximo(t);
+      setAhora(Date.now());
+    });
+  }, []);
+  useEffect(() => {
+    if (!proximo) return;
+    const id = setInterval(() => {
+      const t = Date.now();
+      setAhora(t);
+      if (t >= proximo) {
+        setProximo(0);
+        clearInterval(id);
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [proximo]);
+  const restante = proximo ? Math.max(0, proximo - ahora) : 0;
+  const esperando = restante > 0;
 
   const sacudida = useRef(new Animated.Value(0)).current; // temblor del árbol
   const caida = useRef(new Animated.Value(0)).current; // 0→1 cae, 1→2 crece y va al centro
@@ -57,9 +83,12 @@ export default function Ideas() {
   const visible = useRef(new Animated.Value(1)).current; // desvanecer al cerrar
 
   const sacudir = () => {
-    if (ocupado) return;
+    if (ocupado || esperando) return;
     setOcupado(true);
     setActiva(null);
+    setProximo(Date.now() + ESPERA_MS);
+    setAhora(Date.now());
+    iniciarEspera().then(setProximo);
     caida.setValue(0);
     palabra.setValue(0);
     visible.setValue(1);
@@ -96,12 +125,12 @@ export default function Ideas() {
   return (
     <SoloEnfocada>
       <View style={styles.raiz}>
-        <FondoPantalla fuente={blanco} modo="rotado" />
+        <FondoPantalla fuente={blanco} />
 
         {/* el pasto se recorta con la franja blanca: queda al ras de la madera sin tocarla */}
-        <RecorteInclinado>
-          <Image source={pasto} style={styles.pasto} resizeMode="stretch" />
-        </RecorteInclinado>
+        <RecorteForma>
+          {(p) => <Image source={pasto} style={[styles.pasto, { width: ancho + 60 }, p(-30, 360)]} resizeMode="stretch" />}
+        </RecorteForma>
 
         <Text style={styles.titulo}>Árbol de las Ideas</Text>
 
@@ -150,7 +179,11 @@ export default function Ideas() {
           )}
         </Animated.View>
 
-        <BotonMancha texto="Sacudir" style={styles.boton} onPress={sacudir} />
+        <BotonMancha
+          texto={esperando ? formatear(restante) : 'Sacudir'}
+          style={[styles.boton, esperando && styles.botonEspera]}
+          onPress={sacudir}
+        />
       </View>
     </SoloEnfocada>
   );
@@ -158,8 +191,7 @@ export default function Ideas() {
 
 const styles = StyleSheet.create({
   raiz: { flex: 1 },
-  // left: 120 = borde izquierdo de la pantalla (ver RecorteInclinado)
-  pasto: { position: 'absolute', left: 120, width: 390, top: 280, height: 370 },
+  pasto: { position: 'absolute', height: 420 },
   titulo: { position: 'absolute', top: '17%', width: '100%', textAlign: 'center', fontFamily: fuentes.cuerpo, fontSize: 40, lineHeight: 42, color: colors.cafe },
   arbol: { position: 'absolute', left: '7%', width: '86%', top: '20%', aspectRatio: 1 },
   arbolImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
@@ -167,5 +199,6 @@ const styles = StyleSheet.create({
   caida: { position: 'absolute', width: GRANDE, height: GRANDE, alignItems: 'center', justifyContent: 'center' },
   caidaToque: { width: GRANDE, height: GRANDE },
   palabra: { position: 'absolute', fontFamily: fuentes.titulo, fontSize: 26, color: colors.cafeOscuro, textAlign: 'center' },
-  boton: { position: 'absolute', right: 8, top: '60%' },
+  boton: { position: 'absolute', right: 14, top: '55%', marginTop: 20, width: 190, height: 74 },
+  botonEspera: { opacity: 0.55 },
 });

@@ -1,5 +1,5 @@
-import { ReactNode } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fuentes } from '@/styles/colors';
 
@@ -15,32 +15,55 @@ const PESTANAS = [
   { x0: 675, x1: 884 },
 ];
 
+const CREMA = '#F2F0D7'; // color de la hoja
+const OSCURO = '#CFCDB3'; // pestaña no seleccionada
+const BORDE = 40; // radio de las esquinas de la pestaña (en px del PNG)
+const FONDO_PESTANA = 150; // hasta dónde llega la pestaña (empieza la hoja)
+
 type Props = {
   children: ReactNode;
   /** Pestañas: [{ numero: '1', texto: 'unidad' }, ...]. Sin pestañas usa LibretaSinP. */
   pestanas?: { numero: string; texto: string }[];
+  /** Índice de la pestaña seleccionada. */
   activa?: number;
+  /** Se llama con el índice al tocar una pestaña. */
+  onSeleccionar?: (indice: number) => void;
 };
 
-// Libreta exportada de Figma. Las pestañas son parte del PNG; aquí solo se
-// escribe encima su número y su texto en Micro 5. El contenido va sobre la hoja.
-export function Libreta({ children, pestanas, activa = 0 }: Props) {
+// Libreta exportada de Figma. Sobre las pestañas del PNG se dibuja cada una
+// otra vez: la seleccionada en el color de la hoja (crema) y las demás oscuras.
+export function Libreta({ children, pestanas, activa = 0, onSeleccionar }: Props) {
+  const [ancho, setAncho] = useState(0);
+  const k = ancho / ANCHO; // de px del PNG a px de pantalla
   return (
-    <View style={styles.raiz}>
+    <View style={styles.raiz} onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
       <Image source={pestanas ? libreta : libretaSinP} style={StyleSheet.absoluteFill} resizeMode="contain" />
-      {pestanas?.map((p, i) => (
-        <View
-          key={p.numero}
-          pointerEvents="none"
-          style={[
-            styles.pestana,
-            { left: `${(PESTANAS[i].x0 / ANCHO) * 100}%`, width: `${((PESTANAS[i].x1 - PESTANAS[i].x0) / ANCHO) * 100}%` },
-          ]}
-        >
-          <Text style={[styles.numero, i === activa && styles.activo]}>{p.numero}</Text>
-          <Text style={[styles.unidad, i === activa && styles.activo]}>{p.texto}</Text>
-        </View>
-      ))}
+      {pestanas?.map((p, i) => {
+        const sel = i === activa;
+        const margen = 3; // tapa el borde suave del PNG
+        return (
+          <Pressable
+            key={p.numero}
+            onPress={() => onSeleccionar?.(i)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: sel }}
+            style={[
+              styles.pestana,
+              {
+                left: (PESTANAS[i].x0 - margen) * k,
+                width: (PESTANAS[i].x1 - PESTANAS[i].x0 + margen * 2) * k,
+                height: (sel ? FONDO_PESTANA + 6 : FONDO_PESTANA - 2) * k,
+                borderTopLeftRadius: (BORDE + margen) * k,
+                borderTopRightRadius: (BORDE + margen) * k,
+                backgroundColor: sel ? CREMA : OSCURO,
+              },
+            ]}
+          >
+            <Text style={[styles.numero, sel && styles.activo]}>{p.numero}</Text>
+            <Text style={[styles.unidad, sel && styles.activo]}>{p.texto}</Text>
+          </Pressable>
+        );
+      })}
       <View style={styles.hoja}>{children}</View>
     </View>
   );
@@ -49,7 +72,7 @@ export function Libreta({ children, pestanas, activa = 0 }: Props) {
 const styles = StyleSheet.create({
   raiz: { width: '84%', aspectRatio: ANCHO / ALTO, alignSelf: 'center' },
   hoja: { position: 'absolute', top: '19%', left: '15%', right: '7%', bottom: '9%' },
-  pestana: { position: 'absolute', top: '1%', height: '12%', alignItems: 'center', justifyContent: 'center' },
+  pestana: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: '1%' },
   numero: { fontFamily: fuentes.pixel, fontSize: 36, lineHeight: 34, color: '#A9A78F' },
   unidad: { fontFamily: fuentes.pixel, fontSize: 17, lineHeight: 15, color: '#A9A78F' },
   activo: { color: '#B1AF9B' },

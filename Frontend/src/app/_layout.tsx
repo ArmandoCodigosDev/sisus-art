@@ -2,7 +2,7 @@ import { Mynerve_400Regular } from '@expo-google-fonts/mynerve';
 import { Micro5_400Regular } from '@expo-google-fonts/micro-5';
 import { NanumPenScript_400Regular } from '@expo-google-fonts/nanum-pen-script';
 import { useFonts } from 'expo-font';
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -10,6 +10,7 @@ import { Image, ImageBackground, StyleSheet, View } from 'react-native';
 
 import { Logo } from '@/components/Logo';
 import { MenuInferior } from '@/components/MenuInferior';
+import { usePapelTapando } from '@/services/estadoPapel';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,6 +20,10 @@ const manchasCafe = require('@/assets/images/manchas-cafe.png');
 const linea = require('@/assets/images/linea-cafe.png');
 
 export default function RootLayout() {
+  const ruta = usePathname();
+  const papelTapando = usePapelTapando();
+  const ocultarLogo = ruta.startsWith('/cargando') || papelTapando; // mientras el papel tapa, sin logo
+  const pantallaCompleta = ruta.startsWith('/leccion') || ruta.startsWith('/cargando'); // tienen su propia decoración
   const [fuentesListas] = useFonts({ Mynerve_400Regular, Micro5_400Regular, NanumPenScript_400Regular });
 
   useEffect(() => {
@@ -35,18 +40,24 @@ export default function RootLayout() {
       <Image source={manchasCafe} style={styles.manchas} resizeMode="contain" pointerEvents="none" />
       <Tabs
         tabBar={(props) => <MenuInferior {...props} />}
-        screenOptions={{ headerShown: false, animation: 'none', sceneStyle: { backgroundColor: 'transparent' } }}
+        screenOptions={{ headerShown: false, animation: 'fade', sceneStyle: { backgroundColor: 'transparent' } }}
       >
         <Tabs.Screen name="index" options={{ title: 'Aprende' }} />
         <Tabs.Screen name="cursos" options={{ title: 'Cursos' }} />
         <Tabs.Screen name="ideas" options={{ title: 'Ideas' }} />
         <Tabs.Screen name="perfil" options={{ title: 'Yo' }} />
-        {/* pantalla de la lección: es una ruta más, pero MenuInferior no le dibuja botón */}
-        <Tabs.Screen name="leccion" options={{ title: 'Lección' }} />
+        {/* secciones de Yo: sin botón en el menú (Yo sigue resaltado) */}
+        <Tabs.Screen name="perfil-editar" options={{ title: 'Editar perfil' }} />
+        <Tabs.Screen name="perfil-clave" options={{ title: 'Cambiar contraseña' }} />
+        <Tabs.Screen name="perfil-ayuda" options={{ title: 'Ayuda' }} />
+        <Tabs.Screen name="perfil-acerca" options={{ title: 'Acerca de' }} />
+        {/* carga y lección: son rutas más, pero MenuInferior no les dibuja botón; el papel de la carga hace la transición */}
+        <Tabs.Screen name="cargando" options={{ title: 'Cargando', animation: 'none' }} />
+        <Tabs.Screen name="leccion" options={{ title: 'Lección', animation: 'none' }} />
       </Tabs>
       {/* cuerda: va encima de la franja de color, como en Figma */}
-      <Image source={linea} style={styles.cuerda} resizeMode="contain" pointerEvents="none" />
-      <Logo />
+      {!pantallaCompleta && !papelTapando && <Image source={linea} style={styles.cuerda} resizeMode="contain" pointerEvents="none" />}
+      {!ocultarLogo && <Logo />}
     </ImageBackground>
   );
 }

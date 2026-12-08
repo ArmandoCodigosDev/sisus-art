@@ -22,6 +22,8 @@ const NOTAS = [
 ];
 
 // Valor que va y viene sin parar (0 → 1 → 0 ...), con suavizado.
+// La pantalla se queda montada (solo se oculta) al cambiar de sección,
+// así el balanceo nunca se detiene.
 function useVaiven(ms: number, retraso = 0) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -69,7 +71,7 @@ export default function Cursos() {
   const saludar = saludo.interpolate({ inputRange: [0, 1], outputRange: ['-9deg', '13deg'] });
 
   return (
-    <SoloEnfocada>
+    <SoloEnfocada mantener>
       <View style={styles.raiz}>
         <FondoPantalla fuente={azul} />
 
@@ -78,14 +80,18 @@ export default function Cursos() {
           {NOTAS.map((n) => (
             <Nota key={n.id} n={n} elegida={n.id === elegido} onPress={() => setElegido(n.id)} />
           ))}
-          {/* Mamá saluda desde la izquierda; el extremo de la pata queda fuera de la pantalla */}
-          <Animated.Image
-            source={patita}
-            resizeMode="contain"
-            pointerEvents="none"
-            style={[styles.patita, { transform: [{ rotate: saludar }] }]}
-          />
         </Animated.View>
+
+        {/* la patita va aparte y al final: queda encima del tablero y de todos los papeles */}
+        <View style={styles.capaPatita} pointerEvents="none">
+          {/* Mamá saluda desde la izquierda; el extremo de la pata queda fuera de la pantalla */}
+            <Animated.Image
+              source={patita}
+              resizeMode="contain"
+              pointerEvents="none"
+              style={[styles.patita, { transform: [{ rotate: saludar }] }]}
+            />
+        </View>
       </View>
     </SoloEnfocada>
   );
@@ -97,6 +103,7 @@ const styles = StyleSheet.create({
   // la cuerda cuelga de arriba: el balanceo gira desde el centro superior
   tablero: { position: 'absolute', left: '8%', width: '84%', top: '13.5%', aspectRatio: 376 / 473, transformOrigin: '50% 0%' },
   // gira desde la base de la pata (abajo a la izquierda, fuera de pantalla)
+  capaPatita: { position: 'absolute', left: '8%', width: '84%', top: '13.5%', aspectRatio: 376 / 473, zIndex: 20, elevation: 20 },
   patita: { position: 'absolute', left: '-48%', top: '38%', width: '82%', height: undefined, aspectRatio: 1, transformOrigin: '8% 88%' },
   nota: { position: 'absolute', width: '26%', aspectRatio: 97 / 112, transformOrigin: '50% 0%' },
   notaToque: { flex: 1, alignItems: 'center', justifyContent: 'center' },

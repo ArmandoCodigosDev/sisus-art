@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 import Svg, { Path } from 'react-native-svg';
 
 import { BotonMancha } from '@/components/BotonMancha';

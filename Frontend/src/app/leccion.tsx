@@ -7,7 +7,9 @@ import { ContenidoCarga } from '@/components/ContenidoCarga';
 import { PapelRasgado } from '@/components/PapelRasgado';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { VistaLeccion } from '@/components/VistaLeccion';
-import { LECCIONES } from '@/data/lecciones';
+import { PapelCambio, PapelCambioRef } from '@/components/PapelCambio';
+import { LECCIONES, leccionesDe } from '@/data/lecciones';
+import { elegirUnidad } from '@/services/sesion';
 import { setPapelPendiente, setPapelTapando } from '@/services/estadoPapel';
 import { IMAGENES_LECCION, precargar } from '@/services/precarga';
 
@@ -42,15 +44,33 @@ function Contenido() {
   };
 
   // la flecha: en la lección 2 regresa a la 1; en la 1 sale a Aprende con la pantalla de carga
-  const indice = LECCIONES.findIndex((l) => l.id === leccion.id);
+  const lista = leccionesDe(leccion.curso, leccion.unidad);
+  const indice = lista.findIndex((l) => l.id === leccion.id);
+  useEffect(() => {
+    elegirUnidad(leccion.unidad - 1); // al salir, Aprende muestra la pestaña de esta unidad
+  }, [leccion.unidad]);
+  const cambio = useRef<PapelCambioRef>(null);
+  // pasar a otra lección de la unidad: sale la pantalla de carga entre una y otra
+  const irA = (nuevo: number) =>
+    cambio.current?.pasar(() => {
+      setVideo(false);
+      router.setParams({ id: String(nuevo) });
+    });
+  // al terminar la unidad pasa a la primera lección de la siguiente; en la última unidad sale a Aprende
+  const terminar = () => {
+    const sig = leccionesDe(leccion.curso, leccion.unidad + 1)[0];
+    if (sig) irA(sig.id);
+    else salir();
+  };
   const volver = () => {
-    if (indice > 0) router.setParams({ id: String(LECCIONES[indice - 1].id) });
+    if (indice > 0) irA(lista[indice - 1].id);
     else salir();
   };
 
   return (
     <View style={styles.raiz}>
-      <VistaLeccion leccion={leccion} onVolver={volver} onTerminar={salir} onVideoListo={() => setVideo(true)} onSeleccionar={(nuevo) => router.setParams({ id: String(nuevo) })} />
+      <VistaLeccion leccion={leccion} onVolver={volver} onTerminar={terminar} onVideoListo={() => setVideo(true)} onSeleccionar={irA} />
+      <PapelCambio ref={cambio} listo={video} />
       {cerrando ? (
         <PapelRasgado apertura={apertura}>
           <ContenidoCarga />

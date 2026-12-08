@@ -20,5 +20,6 @@ export const colors = {
 export const fuentes = {
   titulo: 'Mynerve_400Regular',
   cuerpo: 'NanumPenScript_400Regular',
+  acentos: 'Handlee_400Regular', // Nanum Pen no trae letras con acento: se usa esta, parecida
   pixel: 'Micro5_400Regular',
 } as const;

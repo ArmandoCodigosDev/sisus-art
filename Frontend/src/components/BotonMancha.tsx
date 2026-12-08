@@ -1,4 +1,6 @@
-import { Image, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import { Image, Pressable, StyleProp, StyleSheet, ViewStyle } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 
 import { colors, fuentes } from '@/styles/colors';
 

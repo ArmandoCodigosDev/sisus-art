@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 
 import { PantallaPerfil } from '@/components/PantallaPerfil';
 import { colors, fuentes } from '@/styles/colors';

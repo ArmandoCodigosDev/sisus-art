@@ -1,5 +1,7 @@
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 import { SvgXml } from 'react-native-svg';
 
 import { iconAprende, iconCursos, iconIdeas, iconYo } from '@/assets/icons/iconos';
@@ -22,7 +24,7 @@ const ITEMS: Record<string, { etiqueta: string; svg: string; ancho: number; alto
 export function MenuInferior({ state, navigateToTab }: BottomTabBarProps) {
   const actual = state.routes[state.index]?.name ?? '';
   const papelTapando = usePapelTapando();
-  if (actual === 'cargando' || actual === 'leccion' || papelTapando) return null; // carga y lecciones van sin menú
+  if (actual === 'bienvenida' || actual === 'cargando' || actual === 'leccion' || papelTapando) return null; // carga y lecciones van sin menú
   return (
     <View style={styles.raiz} pointerEvents="box-none">
       <Image source={losaMenu} style={styles.papel} resizeMode="stretch" pointerEvents="none" />

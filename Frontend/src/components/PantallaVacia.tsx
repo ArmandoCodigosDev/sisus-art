@@ -1,4 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@/styles/colors';

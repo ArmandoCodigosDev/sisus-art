@@ -1,11 +1,13 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect } from 'react';
-import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BotonMancha } from '@/components/BotonMancha';
 import { VideoYouTube } from '@/components/VideoYouTube';
-import { LECCIONES } from '@/data/lecciones';
+import { leccionesDe } from '@/data/lecciones';
 import type { Leccion } from '@/data/lecciones';
 import { colors, fuentes } from '@/styles/colors';
 
@@ -43,8 +45,9 @@ type Props = { leccion: Leccion; onVolver: () => void; onSeleccionar: (id: numbe
 // A ella se llega desde /cargando (pantalla de carga) con un fundido.
 export function VistaLeccion({ leccion, onVolver, onSeleccionar, onTerminar, onVideoListo }: Props) {
   const insets = useSafeAreaInsets();
-  const indice = LECCIONES.findIndex((l) => l.id === leccion.id);
-  const siguiente = LECCIONES[indice + 1];
+  const lista = leccionesDe(leccion.curso, leccion.unidad); // solo las lecciones de esta unidad
+  const indice = lista.findIndex((l) => l.id === leccion.id);
+  const siguiente = lista[indice + 1];
 
   return (
     <ImageBackground source={fondo} style={styles.raiz} resizeMode="cover">
@@ -67,14 +70,22 @@ export function VistaLeccion({ leccion, onVolver, onSeleccionar, onTerminar, onV
           </View>
         </View>
 
+        {leccion.videosExtra?.map((v, i) => (
+          <View key={v} style={[styles.marco, { marginTop: 14 }]}>
+            <View style={styles.pantalla}>
+              <VideoYouTube id={v} />
+            </View>
+          </View>
+        ))}
+
         <Text style={styles.descripcion}>{leccion.descripcion}</Text>
 
         <View style={styles.pie}>
           <View style={styles.puntos}>
-            {LECCIONES.map((l) => (
+            {lista.map((l) => (
               <View key={l.id} style={[styles.punto, l.id === leccion.id && styles.puntoActivo]} />
             ))}
-            <Text style={styles.avance}>{`${indice + 1} de ${LECCIONES.length}`}</Text>
+            <Text style={styles.avance}>{`${indice + 1} de ${lista.length}`}</Text>
           </View>
           <BotonMancha
             texto={siguiente ? 'Siguiente' : 'Terminar'}

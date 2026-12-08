@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 
 import { FondoPantalla } from '@/components/FondoPantalla';
 import { SoloEnfocada } from '@/components/SoloEnfocada';

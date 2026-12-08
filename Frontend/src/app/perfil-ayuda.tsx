@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 
 import { BotonMancha } from '@/components/BotonMancha';
 import { PantallaPerfil } from '@/components/PantallaPerfil';

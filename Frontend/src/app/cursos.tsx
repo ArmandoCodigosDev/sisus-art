@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 
 import { FondoPantalla } from '@/components/FondoPantalla';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
+import { elegirCurso, useSesion } from '@/services/sesion';
 import { fuentes } from '@/styles/colors';
 
 const azul = require('@/assets/images/fondo-azul.png');
@@ -63,7 +66,7 @@ function Nota({ n, elegida, onPress }: { n: NotaData; elegida: boolean; onPress:
 }
 
 export default function Cursos() {
-  const [elegido, setElegido] = useState(1); // Acuarela
+  const { curso: elegido } = useSesion(); // el curso elegido al iniciar sesión
   const balanceo = useVaiven(3200); // el tablero cuelga de la cuerda y se mece
   const saludo = useVaiven(900); // la patita saluda como parabrisas
 
@@ -78,7 +81,7 @@ export default function Cursos() {
         <Animated.View style={[styles.tablero, { transform: [{ rotate: mecer }] }]}>
           <Image source={tablero} style={styles.rellenar} resizeMode="contain" />
           {NOTAS.map((n) => (
-            <Nota key={n.id} n={n} elegida={n.id === elegido} onPress={() => setElegido(n.id)} />
+            <Nota key={n.id} n={n} elegida={n.id === elegido} onPress={() => elegirCurso(n.id)} />
           ))}
         </Animated.View>
 

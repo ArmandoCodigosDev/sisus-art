@@ -1,6 +1,7 @@
 import { Mynerve_400Regular } from '@expo-google-fonts/mynerve';
 import { Micro5_400Regular } from '@expo-google-fonts/micro-5';
 import { NanumPenScript_400Regular } from '@expo-google-fonts/nanum-pen-script';
+import { Handlee_400Regular } from '@expo-google-fonts/handlee';
 import { useFonts } from 'expo-font';
 import { Tabs, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -22,9 +23,9 @@ const linea = require('@/assets/images/linea-cafe.png');
 export default function RootLayout() {
   const ruta = usePathname();
   const papelTapando = usePapelTapando();
-  const ocultarLogo = ruta.startsWith('/cargando') || papelTapando; // mientras el papel tapa, sin logo
-  const pantallaCompleta = ruta.startsWith('/leccion') || ruta.startsWith('/cargando'); // tienen su propia decoración
-  const [fuentesListas] = useFonts({ Mynerve_400Regular, Micro5_400Regular, NanumPenScript_400Regular });
+  const ocultarLogo = ruta.startsWith('/cargando') || ruta.startsWith('/bienvenida') || papelTapando; // mientras el papel tapa, sin logo
+  const pantallaCompleta = ruta.startsWith('/leccion') || ruta.startsWith('/cargando') || ruta.startsWith('/bienvenida'); // tienen su propia decoración
+  const [fuentesListas] = useFonts({ Mynerve_400Regular, Micro5_400Regular, NanumPenScript_400Regular, Handlee_400Regular });
 
   useEffect(() => {
     if (fuentesListas) SplashScreen.hideAsync();
@@ -42,6 +43,7 @@ export default function RootLayout() {
         tabBar={(props) => <MenuInferior {...props} />}
         screenOptions={{ headerShown: false, animation: 'fade', sceneStyle: { backgroundColor: 'transparent' } }}
       >
+        <Tabs.Screen name="bienvenida" options={{ title: 'Inicio de sesión', animation: 'none' }} />
         <Tabs.Screen name="index" options={{ title: 'Aprende' }} />
         <Tabs.Screen name="cursos" options={{ title: 'Cursos' }} />
         <Tabs.Screen name="ideas" options={{ title: 'Ideas' }} />

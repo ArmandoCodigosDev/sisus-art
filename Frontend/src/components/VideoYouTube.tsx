@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createElement } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 import YoutubePlayer from 'react-native-youtube-iframe';
 
 // Saca el ID de 11 caracteres de lo que se pegue: el ID solo, un enlace

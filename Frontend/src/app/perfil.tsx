@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 
 import { BotonMancha } from '@/components/BotonMancha';
 import { FondoPantalla } from '@/components/FondoPantalla';

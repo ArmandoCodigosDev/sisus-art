@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 
 import { BotonMancha } from '@/components/BotonMancha';
 import { CampoPerfil } from '@/components/CampoPerfil';

@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 
 import { colors, fuentes } from '@/styles/colors';
 

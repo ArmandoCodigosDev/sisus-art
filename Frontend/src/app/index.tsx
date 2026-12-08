@@ -1,6 +1,8 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Redirect, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Texto as Text } from '@/components/Texto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AbrirPapel } from '@/components/AbrirPapel';
@@ -8,8 +10,11 @@ import { BotonMancha } from '@/components/BotonMancha';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { FondoPantalla } from '@/components/FondoPantalla';
 import { Libreta } from '@/components/Libreta';
-import { LECCIONES } from '@/data/lecciones';
+import { PapelCambio, PapelCambioRef } from '@/components/PapelCambio';
+import { leccionesDe } from '@/data/lecciones';
+import { objetivosDe } from '@/data/unidades';
 import { IMAGENES_APRENDE, precargar } from '@/services/precarga';
+import { CURSOS, elegirUnidad, useSesion } from '@/services/sesion';
 import { fuentes } from '@/styles/colors';
 
 const verde = require('@/assets/images/fondo-verde.png');
@@ -26,28 +31,36 @@ export default function Inicio() {
   // Aprende → pantalla de carga (cargando.tsx) → lección (leccion.tsx)
   const abrir = (id: number) => router.push({ pathname: '/cargando', params: { id: String(id) } } as never);
   const insets = useSafeAreaInsets();
-  const [unidad, setUnidad] = useState(0);
   const [listo, setListo] = useState(false);
   useEffect(() => {
     precargar(IMAGENES_APRENDE).then(() => setListo(true));
   }, []);
-  const lecciones = LECCIONES.filter((l) => l.unidad === unidad + 1);
+  const sesion = useSesion();
+  const unidad = sesion.unidad; // la unidad de la última lección vista queda seleccionada
+  const lecciones = leccionesDe(sesion.curso, unidad + 1); // para Iniciar
+  const objetivos = objetivosDe(sesion.curso, unidad + 1); // los sellos: 1 o 2 objetivos de la unidad
+  const cambio = useRef<PapelCambioRef>(null);
+  // al cambiar de unidad sale la pantalla de carga
+  const cambiarUnidad = (n: number) => {
+    if (n !== unidad) cambio.current?.pasar(() => elegirUnidad(n));
+  };
+  if (!sesion.activa) return <Redirect href={'/bienvenida' as never} />; // primero inicia sesión
   return (
     <SoloEnfocada>
     <View style={styles.raiz}>
       <FondoPantalla fuente={verde} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 150 }]}>
-        <Libreta pestanas={UNIDADES} activa={unidad} onSeleccionar={setUnidad}>
+        <Libreta pestanas={UNIDADES} activa={unidad} onSeleccionar={cambiarUnidad}>
           <View style={styles.contenido}>
-          {lecciones.length === 0 && <Text style={styles.pronto}>Esta unidad llegará pronto…</Text>}
-          {lecciones.map((l) => (
-            <Pressable key={l.id} style={styles.leccion} onPress={() => abrir(l.id)}>
+          {objetivos.length === 0 && <Text style={styles.pronto}>{CURSOS.find((c) => c.id === sesion.curso)?.titulo}: esta unidad llegará pronto…</Text>}
+          {objetivos.map((o) => (
+            <View key={o.titulo + o.detalle} style={styles.leccion}>
               <Image source={sello} style={styles.sello} resizeMode="contain" />
               <View style={styles.textos}>
-                <Text style={styles.titulo}>{l.titulo}</Text>
-                <Text style={styles.cuerpo}>{l.detalle}</Text>
+                <Text style={styles.titulo}>{o.titulo}</Text>
+                <Text style={styles.cuerpo}>{o.detalle}</Text>
               </View>
-            </Pressable>
+            </View>
           ))}
           </View>
           {/* esquina inferior derecha de la libreta */}
@@ -55,6 +68,7 @@ export default function Inicio() {
         </Libreta>
       </ScrollView>
       <AbrirPapel listo={listo} />
+      <PapelCambio ref={cambio} />
     </View>
     </SoloEnfocada>
   );

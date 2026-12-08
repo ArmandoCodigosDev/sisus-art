@@ -7,6 +7,7 @@ import { BotonMancha } from '@/components/BotonMancha';
 import { Mariposa } from '@/components/Mariposa';
 import { FondoPantalla, RecorteForma } from '@/components/FondoPantalla';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
+import { pedirPalabra } from '@/services/arbolService';
 import { ESPERA_MS, formatear, iniciarEspera, obtenerProximo } from '@/services/esperaArbol';
 import { colors, fuentes } from '@/styles/colors';
 
@@ -18,7 +19,7 @@ const hojaNaranja = require('@/assets/images/hoja-arbol-naranja.png');
 
 // Hojitas del árbol (posición en % del árbol, giro). Se quedan en el árbol;
 // al sacudir cae una, crece y revela la idea para dibujar.
-// TODO: las palabras vendrán del backend (GET /api/arbol).
+// La palabra viene del backend (GET /api/arbol); PALABRAS es el respaldo si no hay conexión.
 const HOJAS = [
   { x: 28, y: 20, giro: -30 },
   { x: 46, y: 10, giro: 15 },
@@ -121,6 +122,10 @@ export default function Ideas() {
     const i = otroDistinto(HOJAS.length, ultima.current.hoja);
     const w = otroDistinto(PALABRAS.length, ultima.current.palabra);
     ultima.current = { hoja: i, palabra: w };
+
+    // se pide la palabra mientras el árbol tiembla; si tarda más de 1.5 s, se usa una de respaldo
+    const respaldo = new Promise<null>((r) => setTimeout(() => r(null), 1500));
+    const desdeApi = Promise.race([pedirPalabra(), respaldo]);
 
     const temblor = (v: number) => Animated.timing(sacudida, { toValue: v, duration: 70, useNativeDriver: nativo });
     Animated.sequence([temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(0.5), temblor(0)]).start(() => {

@@ -2,7 +2,8 @@ import axios from 'axios';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-import { obtenerToken } from './tokenStorage';
+import { cerrarSesion } from './sesion';
+import { borrarToken, obtenerToken } from './tokenStorage';
 
 const PUERTO = 5000;
 
@@ -35,6 +36,16 @@ axiosClient.interceptors.request.use(async (config) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
+});
+
+// Si la API responde 401 a una peticion que llevaba token, la sesion ya no sirve
+// (vencio o el usuario ya no existe): se borra y la app regresa a la bienvenida.
+axiosClient.interceptors.response.use(undefined, async (error) => {
+  if (error?.response?.status === 401 && error.config?.headers?.Authorization) {
+    await borrarToken();
+    cerrarSesion();
+  }
+  return Promise.reject(error);
 });
 
 export default axiosClient;

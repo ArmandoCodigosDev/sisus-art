@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -44,7 +44,7 @@ export default function Inicio() {
   const cambiarUnidad = (n: number) => {
     if (n !== unidad) elegirUnidad(n);
   };
-  if (!sesion.activa) return <Redirect href={'/bienvenida' as never} />; // primero inicia sesión
+  if (!sesion.revisada || !sesion.activa) return null; // sin sesión, _layout manda a la bienvenida
   return (
     <SoloEnfocada>
     <View style={styles.raiz}>

@@ -11,8 +11,10 @@ import { Mariposa } from '@/components/Mariposa';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { Texto as Text } from '@/components/Texto';
 import { guardar, leer } from '@/services/almacen';
+import { empezarCon, entrar, registrar } from '@/services/authService';
+import { mensajeDeError } from '@/services/errores';
 import { setPapelTapando } from '@/services/estadoPapel';
-import { correoValido } from '@/services/perfilLocal';
+import { correoValido } from '@/services/perfil';
 import { cargarCursoGuardado, CURSOS, elegirCurso, iniciarSesion, useSesion } from '@/services/sesion';
 import { colors, fuentes } from '@/styles/colors';
 
@@ -44,7 +46,7 @@ function Entrada({ children }: { children: React.ReactNode }) {
 
 // Inicio (como el UX de referencia): 1) Bienvenida con Mamá y "Comenzar"
 // 2) Crear cuenta · 3) Iniciar sesión · 4) Elegir el curso con el que se empieza → carga → Aprende.
-// TODO: POST /api/auth/registro y /api/auth/login (hoy acepta cualquier dato válido).
+// Crear cuenta → POST /api/auth/register · Iniciar sesión → POST /api/auth/login (guardan el token).
 export default function Bienvenida() {
   const router = useRouter();
   const { curso, activa } = useSesion();
@@ -57,6 +59,8 @@ export default function Bienvenida() {
   const [clave, setClave] = useState('');
   const [recordar, setRecordar] = useState(true);
   const [errores, setErrores] = useState<{ correo?: string; nombre?: string; clave?: string }>({});
+  const [errorApi, setErrorApi] = useState(''); // lo que responde la API (correo repetido, contraseña mal, sin conexión…)
+  const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
     leer('sisus_correo').then((c) => c && setCorreo(c));
@@ -75,17 +79,32 @@ export default function Bienvenida() {
 
   const ir = (p: Paso) => {
     setErrores({});
+    setErrorApi('');
     setPaso(p);
   };
 
-  const validar = (conNombre: boolean) => {
+  const validar = async (conNombre: boolean) => {
+    if (enviando) return;
     const e: typeof errores = {};
     if (!correoValido(correo.trim())) e.correo = 'Escribe un correo válido';
     if (conNombre && nombre.trim().length < 2) e.nombre = 'Escribe tu nombre';
-    if (conNombre ? !REGLAS.every((r) => r.ok(clave)) : clave.length < 8) e.clave = conNombre ? 'La contraseña no cumple las reglas' : 'Mínimo 8 caracteres';
+    if (conNombre ? !REGLAS.every((r) => r.ok(clave)) : !clave) e.clave = conNombre ? 'La contraseña no cumple las reglas' : 'Escribe tu contraseña';
     setErrores(e);
+    setErrorApi('');
     if (Object.keys(e).length) return;
-    if (!conNombre) guardar('sisus_correo', recordar ? correo.trim() : '');
+
+    setEnviando(true);
+    try {
+      if (conNombre) await registrar(nombre.trim(), correo.trim(), clave);
+      else await entrar(correo.trim(), clave);
+    } catch (err) {
+      setErrorApi(mensajeDeError(err));
+      return;
+    } finally {
+      setEnviando(false);
+    }
+    guardar('sisus_correo', recordar ? correo.trim() : '');
+    setClave(''); // la contraseña no se queda en memoria
     setCuenta(conNombre ? 'registro' : 'entrar');
     if (conNombre) {
       ir('curso'); // cuenta nueva: pregunta con qué curso empieza
@@ -96,8 +115,8 @@ export default function Bienvenida() {
     }
   };
 
-  const empezar = () => {
-    iniciarSesion(curso);
+  const empezar = async () => {
+    await empezarCon(curso);
     setPapelTapando(true);
     router.replace({ pathname: '/cargando', params: { destino: 'inicio' } } as never);
   };
@@ -152,7 +171,8 @@ export default function Bienvenida() {
                     </View>
                   ))}
                 </View>
-                <BotonMancha texto="Siguiente" onPress={() => validar(true)} style={styles.boton} tamanoTexto={40} />
+                <BotonMancha texto={enviando ? 'Un momento…' : 'Siguiente'} onPress={() => validar(true)} style={styles.boton} tamanoTexto={enviando ? 30 : 40} />
+                {errorApi !== '' && <Text style={styles.errorApi}>{errorApi}</Text>}
                 <Pressable onPress={() => ir('entrar')} hitSlop={10}>
                   <Text style={styles.pie}>¿Ya tienes cuenta? <Text style={styles.enlaceInline}>Inicia sesión</Text></Text>
                 </Pressable>
@@ -171,7 +191,8 @@ export default function Bienvenida() {
                   </Pressable>
                   <Text style={styles.reglaTexto}>¿Olvidaste tu contraseña?</Text>
                 </View>
-                <BotonMancha texto="Entrar" onPress={() => validar(false)} style={styles.boton} tamanoTexto={40} />
+                <BotonMancha texto={enviando ? 'Un momento…' : 'Entrar'} onPress={() => validar(false)} style={styles.boton} tamanoTexto={enviando ? 30 : 40} />
+                {errorApi !== '' && <Text style={styles.errorApi}>{errorApi}</Text>}
                 <Pressable onPress={() => ir('registro')} hitSlop={10}>
                   <Text style={styles.pie}>¿Eres nuevo? <Text style={styles.enlaceInline}>Regístrate</Text></Text>
                 </Pressable>
@@ -234,6 +255,7 @@ const styles = StyleSheet.create({
   texto: { fontFamily: fuentes.cuerpo, fontSize: 24, lineHeight: 26, color: colors.textoSuave, textAlign: 'center', alignSelf: 'center', width: '76%', marginTop: 2 },
   boton: { marginTop: 10, width: 190, height: 74 },
   enlace: { fontFamily: fuentes.cuerpo, fontSize: 24, lineHeight: 26, color: colors.cafe, textDecorationLine: 'underline', marginTop: 6 },
+  errorApi: { fontFamily: fuentes.cuerpo, fontSize: 22, lineHeight: 24, color: '#B8615A', textAlign: 'center', width: '80%', marginTop: 4 },
   pie: { fontFamily: fuentes.cuerpo, fontSize: 22, lineHeight: 24, color: colors.textoSuave, marginTop: 6 },
   enlaceInline: { fontFamily: fuentes.cuerpo, fontSize: 22, color: colors.cafe, textDecorationLine: 'underline' },
   reglas: { flexDirection: 'row', justifyContent: 'space-between', width: '82%', marginTop: 8 },

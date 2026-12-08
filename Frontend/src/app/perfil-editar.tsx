@@ -6,7 +6,8 @@ import { Texto as Text } from '@/components/Texto';
 import { BotonMancha } from '@/components/BotonMancha';
 import { CampoPerfil } from '@/components/CampoPerfil';
 import { PantallaPerfil } from '@/components/PantallaPerfil';
-import { apodoValido, cargarPerfil, COLORES_SELLO, correoValido, DatosPerfil, guardarPerfil, PERFIL_INICIAL } from '@/services/perfilLocal';
+import { mensajeDeError } from '@/services/errores';
+import { apodoValido, cargarPerfil, COLORES_SELLO, correoValido, DatosPerfil, guardarPerfil, PERFIL_INICIAL } from '@/services/perfil';
 import { colors, fuentes } from '@/styles/colors';
 
 const sello = require('@/assets/images/sello-small.png');
@@ -15,9 +16,16 @@ export default function EditarPerfil() {
   const [datos, setDatos] = useState<DatosPerfil>(PERFIL_INICIAL);
   const [errores, setErrores] = useState<Partial<Record<keyof DatosPerfil, string>>>({});
   const [mensaje, setMensaje] = useState('');
+  const [cargado, setCargado] = useState(false); // no se guarda hasta tener los datos de la API
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
-    cargarPerfil().then(setDatos);
+    cargarPerfil()
+      .then((p) => {
+        setDatos(p);
+        setCargado(true);
+      })
+      .catch((e) => setMensaje(mensajeDeError(e, 'No se pudo cargar tu perfil')));
   }, []);
 
   const cambiar = <K extends keyof DatosPerfil>(k: K, v: DatosPerfil[K]) => {
@@ -26,15 +34,27 @@ export default function EditarPerfil() {
   };
 
   const guardar = async () => {
+    if (!cargado || guardando) return;
     const e: typeof errores = {};
     if (!datos.nombre.trim()) e.nombre = 'Escribe tu nombre';
-    if (!apodoValido(datos.apodo)) e.apodo = '3 a 20 letras, números, punto o guion bajo';
-    if (!correoValido(datos.correo)) e.correo = 'Escribe un correo válido';
+    if (datos.apodo && !apodoValido(datos.apodo)) e.apodo = '3 a 20 letras, números, punto o guion bajo'; // el apodo es opcional
+    if (!correoValido(datos.correo.trim())) e.correo = 'Escribe un correo válido';
     setErrores(e);
     if (Object.keys(e).length) return;
-    // TODO: PUT /api/perfil
-    await guardarPerfil({ ...datos, nombre: datos.nombre.trim(), apodo: datos.apodo.trim(), correo: datos.correo.trim() });
-    setMensaje('Cambios guardados');
+
+    setGuardando(true);
+    try {
+      setDatos(await guardarPerfil(datos)); // PUT /api/perfil
+      setMensaje('Cambios guardados');
+    } catch (err) {
+      const texto = mensajeDeError(err, 'No se pudieron guardar los cambios');
+      // la API dice cuál está repetido: se marca en su campo
+      if (texto.includes('apodo')) setErrores({ apodo: texto });
+      else if (texto.includes('correo')) setErrores({ correo: texto });
+      else setMensaje(texto);
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
@@ -73,7 +93,7 @@ export default function EditarPerfil() {
       />
       <CampoPerfil etiqueta="Sobre mí" value={datos.bio} onChangeText={(t) => cambiar('bio', t)} placeholder="Cuéntanos algo de ti…" maxLength={80} />
       
-      <BotonMancha texto="Guardar" tamanoTexto={34} style={styles.guardar} onPress={guardar} />
+      <BotonMancha texto={guardando ? 'Guardando…' : 'Guardar'} tamanoTexto={guardando ? 28 : 34} style={styles.guardar} onPress={guardar} />
       {mensaje !== '' && <Text style={styles.mensaje}>{mensaje}</Text>}
     </PantallaPerfil>
   );

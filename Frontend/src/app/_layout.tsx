@@ -3,15 +3,17 @@ import { Micro5_400Regular } from '@expo-google-fonts/micro-5';
 import { NanumPenScript_400Regular } from '@expo-google-fonts/nanum-pen-script';
 import { Handlee_400Regular } from '@expo-google-fonts/handlee';
 import { useFonts } from 'expo-font';
-import { Tabs, usePathname } from 'expo-router';
+import { Tabs, usePathname, useRootNavigationState, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Image, ImageBackground, StyleSheet, View } from 'react-native';
 
 import { Logo } from '@/components/Logo';
 import { MenuInferior } from '@/components/MenuInferior';
+import { restaurarSesion } from '@/services/authService';
 import { usePapelTapando } from '@/services/estadoPapel';
+import { useSesion } from '@/services/sesion';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,11 +29,47 @@ export default function RootLayout() {
   const pantallaCompleta = ruta.startsWith('/leccion') || ruta.startsWith('/cargando') || ruta.startsWith('/bienvenida'); // tienen su propia decoración
   const [fuentesListas] = useFonts({ Mynerve_400Regular, Micro5_400Regular, NanumPenScript_400Regular, Handlee_400Regular });
 
-  useEffect(() => {
-    if (fuentesListas) SplashScreen.hideAsync();
-  }, [fuentesListas]);
+  const { revisada, activa } = useSesion();
+  const router = useRouter();
+  const navegacionLista = !!useRootNavigationState()?.key;
 
-  if (!fuentesListas) return null;
+  // Al abrir la app: si hay un token guardado y sigue sirviendo, entra directo sin pedir login.
+  useEffect(() => {
+    restaurarSesion();
+  }, []);
+
+  // La pantalla de inicio (splash) se queda hasta tener las fuentes y saber si hay sesión.
+  useEffect(() => {
+    if (fuentesListas && revisada) SplashScreen.hideAsync();
+  }, [fuentesListas, revisada]);
+
+  // Único lugar que manda a la bienvenida: al abrir sin sesión, al cerrar sesión
+  // o cuando la API rechaza el token (401). Así no compiten dos navegaciones.
+  // `yendo` evita repetir la navegación: mientras dura la transición la ruta todavía no
+  // cambia y el efecto se vuelve a ejecutar; sin el candado se encadenan navegaciones.
+  const enBienvenida = ruta.startsWith('/bienvenida');
+  const yendo = useRef(false);
+  useEffect(() => {
+    if (activa || enBienvenida) {
+      yendo.current = false;
+      return;
+    }
+    if (navegacionLista && revisada && !yendo.current) {
+      yendo.current = true;
+      router.replace('/bienvenida' as never);
+    }
+  }, [navegacionLista, revisada, activa, enBienvenida, router]);
+
+  // Si la app abre en /bienvenida (al recargar en el navegador) con la sesión ya guardada,
+  // pasa directo a Aprende. Solo al abrir: durante el login la navegación la hace la bienvenida.
+  const revisoInicio = useRef(false);
+  useEffect(() => {
+    if (!navegacionLista || !revisada || revisoInicio.current) return;
+    revisoInicio.current = true;
+    if (activa && enBienvenida) router.replace('/' as never);
+  }, [navegacionLista, revisada, activa, enBienvenida, router]);
+
+  if (!fuentesListas || !revisada) return null;
 
   return (
     <ImageBackground source={madera} style={styles.raiz} resizeMode="cover">

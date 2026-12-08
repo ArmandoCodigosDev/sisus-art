@@ -6,6 +6,8 @@ import { Texto as Text } from '@/components/Texto';
 import { BotonMancha } from '@/components/BotonMancha';
 import { CampoPerfil } from '@/components/CampoPerfil';
 import { PantallaPerfil } from '@/components/PantallaPerfil';
+import { cambiarClave } from '@/services/authService';
+import { mensajeDeError } from '@/services/errores';
 import { colors, fuentes } from '@/styles/colors';
 
 const REGLAS = [
@@ -20,8 +22,10 @@ export default function CambiarClave() {
   const [repetir, setRepetir] = useState('');
   const [errores, setErrores] = useState<{ actual?: string; nueva?: string; repetir?: string }>({});
   const [mensaje, setMensaje] = useState('');
+  const [guardando, setGuardando] = useState(false);
 
-  const guardar = () => {
+  const guardar = async () => {
+    if (guardando) return;
     const e: typeof errores = {};
     if (!actual) e.actual = 'Escribe tu contraseña actual';
     if (!REGLAS.every((r) => r.ok(nueva))) e.nueva = 'La nueva contraseña no cumple las reglas';
@@ -30,7 +34,18 @@ export default function CambiarClave() {
     setErrores(e);
     setMensaje('');
     if (Object.keys(e).length) return;
-    // TODO: PUT /api/auth/cambiar-clave { actual, nueva } (el backend revisa la contraseña actual)
+
+    setGuardando(true);
+    try {
+      await cambiarClave(actual, nueva); // PUT /api/auth/cambiar-clave (la API revisa la contraseña actual)
+    } catch (err) {
+      const texto = mensajeDeError(err, 'No se pudo cambiar la contraseña');
+      if (texto.includes('actual no es correcta')) setErrores({ actual: texto });
+      else setMensaje(texto);
+      return;
+    } finally {
+      setGuardando(false);
+    }
     setActual('');
     setNueva('');
     setRepetir('');
@@ -50,7 +65,7 @@ export default function CambiarClave() {
         </Text>
       ))}
 
-      <BotonMancha texto="Guardar" tamanoTexto={34} style={styles.guardar} onPress={guardar} />
+      <BotonMancha texto={guardando ? 'Guardando…' : 'Guardar'} tamanoTexto={guardando ? 28 : 34} style={styles.guardar} onPress={guardar} />
       {mensaje !== '' && <Text style={styles.mensaje}>{mensaje}</Text>}
     </PantallaPerfil>
   );

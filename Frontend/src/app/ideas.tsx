@@ -1,36 +1,171 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { BotonMancha } from '@/components/BotonMancha';
+import { FondoPantalla, RecorteInclinado } from '@/components/FondoPantalla';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
-import { FondoPantalla } from '@/components/FondoPantalla';
 import { colors, fuentes } from '@/styles/colors';
 
 const blanco = require('@/assets/images/fondo-blanco.png');
 const pasto = require('@/assets/images/pasto.png');
 const arbol = require('@/assets/images/arbol.png');
 
+// Hojitas del árbol (posición en % del árbol, giro). Se quedan en el árbol;
+// al sacudir cae una, crece y revela la idea para dibujar.
+// TODO: las palabras vendrán del backend (GET /api/arbol).
+const HOJAS = [
+  { x: 28, y: 20, giro: -30 },
+  { x: 46, y: 10, giro: 15 },
+  { x: 63, y: 19, giro: 40 },
+  { x: 36, y: 34, giro: -10 },
+  { x: 55, y: 32, giro: 25 },
+  { x: 72, y: 36, giro: -35 },
+  { x: 22, y: 38, giro: 20 },
+  { x: 49, y: 46, giro: -20 },
+];
+const PALABRAS = ['Agua', 'Color', 'Papel', 'Pincel', 'Mezcla', 'Luz', 'Textura', 'Sombra', 'Nubes', 'Flor'];
+
+const HOJA = 'M12 2 C20 6 22 14 12 22 C2 14 4 6 12 2 Z';
+const GRANDE = 150; // tamaño de la hoja que revela la palabra
+const nativo = Platform.OS !== 'web';
+
+function Hoja({ tam, color, borde }: { tam: number; color: string; borde: string }) {
+  return (
+    <Svg width={tam} height={tam} viewBox="0 0 24 24">
+      <Path d={HOJA} fill={color} stroke={borde} strokeWidth={1.2} />
+      <Path d="M12 5 L12 20" stroke={borde} strokeWidth={0.8} />
+    </Svg>
+  );
+}
+
+function otroDistinto(max: number, anterior: number) {
+  let n = Math.floor(Math.random() * max);
+  if (n === anterior) n = (n + 1) % max;
+  return n;
+}
+
 export default function Ideas() {
+  const [lado, setLado] = useState(336);
+  const [ocupado, setOcupado] = useState(false);
+  const [activa, setActiva] = useState<{ i: number; palabra: string } | null>(null);
+  const ultima = useRef({ hoja: -1, palabra: -1 });
+
+  const sacudida = useRef(new Animated.Value(0)).current; // temblor del árbol
+  const caida = useRef(new Animated.Value(0)).current; // 0→1 cae, 1→2 crece y va al centro
+  const palabra = useRef(new Animated.Value(0)).current; // aparece la palabra
+  const visible = useRef(new Animated.Value(1)).current; // desvanecer al cerrar
+
+  const sacudir = () => {
+    if (ocupado) return;
+    setOcupado(true);
+    setActiva(null);
+    caida.setValue(0);
+    palabra.setValue(0);
+    visible.setValue(1);
+
+    const i = otroDistinto(HOJAS.length, ultima.current.hoja);
+    const w = otroDistinto(PALABRAS.length, ultima.current.palabra);
+    ultima.current = { hoja: i, palabra: w };
+
+    const temblor = (v: number) => Animated.timing(sacudida, { toValue: v, duration: 70, useNativeDriver: nativo });
+    Animated.sequence([temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(0.5), temblor(0)]).start(() => {
+      setActiva({ i, palabra: PALABRAS[w] });
+      Animated.sequence([
+        Animated.timing(caida, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.quad), useNativeDriver: nativo }),
+        Animated.timing(caida, { toValue: 2, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: nativo }),
+        Animated.timing(palabra, { toValue: 1, duration: 600, useNativeDriver: nativo }),
+      ]).start(() => setOcupado(false));
+    });
+  };
+
+  const cerrar = () => {
+    if (ocupado) return;
+    Animated.timing(visible, { toValue: 0, duration: 250, useNativeDriver: nativo }).start(() => setActiva(null));
+  };
+
+  const giro = sacudida.interpolate({ inputRange: [-1, 1], outputRange: ['-2.5deg', '2.5deg'] });
+
+  // trayecto de la hoja que cae (coordenadas dentro del cuadro del árbol)
+  const h = activa ? HOJAS[activa.i] : HOJAS[0];
+  const sx = (h.x / 100) * lado + 15;
+  const sy = (h.y / 100) * lado + 15;
+  const suelo = lado * 0.8;
+  const centro = { x: lado * 0.5, y: lado * 0.42 };
+
   return (
     <SoloEnfocada>
-    <View style={styles.raiz}>
-      <FondoPantalla fuente={blanco} modo="rotado" />
+      <View style={styles.raiz}>
+        <FondoPantalla fuente={blanco} modo="rotado" />
 
-      <Text style={styles.titulo}>Árbol de las Ideas</Text>
+        {/* el pasto se recorta con la franja blanca: queda al ras de la madera sin tocarla */}
+        <RecorteInclinado>
+          <Image source={pasto} style={styles.pasto} resizeMode="stretch" />
+        </RecorteInclinado>
 
-      {/* monte de pasto al pie del árbol */}
-      <Image source={pasto} style={styles.pasto} resizeMode="stretch" />
-      <Image source={arbol} style={styles.arbol} resizeMode="contain" />
+        <Text style={styles.titulo}>Árbol de las Ideas</Text>
 
-      <BotonMancha texto="Sacudir" style={styles.boton} onPress={() => {}} />
-    </View>
+        <Animated.View style={[styles.arbol, { transform: [{ rotate: giro }] }]} onLayout={(e) => setLado(e.nativeEvent.layout.width)}>
+          <Image source={arbol} style={styles.arbolImg} resizeMode="contain" />
+
+          {HOJAS.map((hoja, i) =>
+            activa?.i === i ? null : (
+              <View key={i} style={[styles.hoja, { left: `${hoja.x}%`, top: `${hoja.y}%`, transform: [{ rotate: `${hoja.giro}deg` }] }]}>
+                <Hoja tam={30} color="#6BBF73" borde="#3F8F4F" />
+              </View>
+            ),
+          )}
+
+          {/* la hoja que cae: baja con vaivén, crece y muestra la palabra */}
+          {activa && (
+            <Animated.View
+              style={[
+                styles.caida,
+                {
+                  left: sx - GRANDE / 2,
+                  top: sy - GRANDE / 2,
+                  opacity: visible,
+                  transform: [
+                    { translateX: caida.interpolate({ inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1, 2], outputRange: [0, 14, -12, 10, -6, 0, centro.x - sx] }) },
+                    { translateY: caida.interpolate({ inputRange: [0, 1, 2], outputRange: [0, suelo - sy, centro.y - sy] }) },
+                    { rotate: caida.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '400deg', '360deg'] }) },
+                    { scale: caida.interpolate({ inputRange: [0, 1, 2], outputRange: [0.2, 0.2, 1] }) },
+                  ],
+                },
+              ]}
+            >
+              <Pressable onPress={cerrar} style={styles.caidaToque}>
+                <Hoja tam={GRANDE} color="#6BBF73" borde="#3F8F4F" />
+                <Animated.View style={[StyleSheet.absoluteFill, { opacity: caida.interpolate({ inputRange: [1, 2], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
+                  <Hoja tam={GRANDE} color="#F4A261" borde="#C46B2D" />
+                </Animated.View>
+              </Pressable>
+              <Animated.Text
+                pointerEvents="none"
+                style={[styles.palabra, { opacity: palabra, transform: [{ scale: palabra.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}
+              >
+                {activa.palabra}
+              </Animated.Text>
+            </Animated.View>
+          )}
+        </Animated.View>
+
+        <BotonMancha texto="Sacudir" style={styles.boton} onPress={sacudir} />
+      </View>
     </SoloEnfocada>
   );
 }
 
 const styles = StyleSheet.create({
   raiz: { flex: 1 },
-  pasto: { position: 'absolute', left: 0, width: '100%', top: '40%', aspectRatio: 412 / 252 },
-  arbol: { position: 'absolute', left: '7%', width: '86%', top: '20%', aspectRatio: 1 },
+  // left: 120 = borde izquierdo de la pantalla (ver RecorteInclinado)
+  pasto: { position: 'absolute', left: 120, width: 390, top: 280, height: 370 },
   titulo: { position: 'absolute', top: '17%', width: '100%', textAlign: 'center', fontFamily: fuentes.cuerpo, fontSize: 40, lineHeight: 42, color: colors.cafe },
+  arbol: { position: 'absolute', left: '7%', width: '86%', top: '20%', aspectRatio: 1 },
+  arbolImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  hoja: { position: 'absolute' },
+  caida: { position: 'absolute', width: GRANDE, height: GRANDE, alignItems: 'center', justifyContent: 'center' },
+  caidaToque: { width: GRANDE, height: GRANDE },
+  palabra: { position: 'absolute', fontFamily: fuentes.titulo, fontSize: 26, color: colors.cafeOscuro, textAlign: 'center' },
   boton: { position: 'absolute', right: 8, top: '60%' },
 });

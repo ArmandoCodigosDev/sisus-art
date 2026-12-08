@@ -1,20 +1,17 @@
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BotonMancha } from '@/components/BotonMancha';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { FondoPantalla } from '@/components/FondoPantalla';
 import { Libreta } from '@/components/Libreta';
+import { LECCIONES } from '@/data/lecciones';
 import { fuentes } from '@/styles/colors';
 
 const verde = require('@/assets/images/fondo-verde.png');
 const sello = require('@/assets/images/sello-small.png');
 
-// TODO: reemplazar por las lecciones del backend (obtenerCursos / lecciones).
-const LECCIONES = [
-  { id: 1, titulo: 'Introducción:', detalle: 'Tipos de acuarela, papel y técnicas.' },
-  { id: 2, titulo: 'Agua y color:', detalle: '¿Cómo actúa la acuarela?' },
-];
 const UNIDADES = [
   { numero: '1', texto: 'unidad' },
   { numero: '2', texto: 'unidad' },
@@ -22,6 +19,9 @@ const UNIDADES = [
 ];
 
 export default function Inicio() {
+  const router = useRouter();
+  // la lección es una pantalla aparte (src/app/leccion.tsx) con su botón de regresar
+  const abrir = (id: number) => router.push({ pathname: '/leccion', params: { id: String(id) } } as never);
   const insets = useSafeAreaInsets();
   return (
     <SoloEnfocada>
@@ -31,17 +31,17 @@ export default function Inicio() {
         <Libreta pestanas={UNIDADES}>
           <View style={styles.contenido}>
           {LECCIONES.map((l) => (
-            <View key={l.id} style={styles.leccion}>
+            <Pressable key={l.id} style={styles.leccion} onPress={() => abrir(l.id)}>
               <Image source={sello} style={styles.sello} resizeMode="contain" />
               <View style={styles.textos}>
                 <Text style={styles.titulo}>{l.titulo}</Text>
                 <Text style={styles.cuerpo}>{l.detalle}</Text>
               </View>
-            </View>
+            </Pressable>
           ))}
           </View>
           {/* esquina inferior derecha de la libreta */}
-          <BotonMancha texto="Iniciar" style={styles.boton} onPress={() => {}} />
+          <BotonMancha texto="Iniciar" style={styles.boton} onPress={() => abrir(LECCIONES[0].id)} />
         </Libreta>
       </ScrollView>
     </View>

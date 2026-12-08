@@ -6,14 +6,14 @@ import { colors, fuentes } from '@/styles/colors';
 // por eso se usa el PNG exportado (btn-mancha.png + btn-mancha@3x.png).
 const mancha = require('@/assets/images/btn-mancha.png');
 
-type Props = { texto: string; onPress?: () => void; style?: StyleProp<ViewStyle> };
+type Props = { texto: string; onPress?: () => void; style?: StyleProp<ViewStyle>; tamanoTexto?: number };
 
 // Tamaño por defecto 230x89 (proporción 281:109 del SVG). Se puede cambiar con `style`.
-export function BotonMancha({ texto, onPress, style }: Props) {
+export function BotonMancha({ texto, onPress, style, tamanoTexto = 46 }: Props) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.boton, style, pressed && { opacity: 0.8 }]}>
       <Image source={mancha} style={styles.imagen} resizeMode="contain" />
-      <Text style={styles.texto}>{texto}</Text>
+      <Text style={[styles.texto, { fontSize: tamanoTexto, lineHeight: tamanoTexto + 4 }]}>{texto}</Text>
     </Pressable>
   );
 }

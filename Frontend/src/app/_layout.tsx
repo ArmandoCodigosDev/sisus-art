@@ -41,6 +41,8 @@ export default function RootLayout() {
         <Tabs.Screen name="cursos" options={{ title: 'Cursos' }} />
         <Tabs.Screen name="ideas" options={{ title: 'Ideas' }} />
         <Tabs.Screen name="perfil" options={{ title: 'Yo' }} />
+        {/* pantalla de la lección: es una ruta más, pero MenuInferior no le dibuja botón */}
+        <Tabs.Screen name="leccion" options={{ title: 'Lección' }} />
       </Tabs>
       {/* cuerda: va encima de la franja de color, como en Figma */}
       <Image source={linea} style={styles.cuerda} resizeMode="contain" pointerEvents="none" />

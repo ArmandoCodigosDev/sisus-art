@@ -19,6 +19,7 @@ const ITEMS: Record<string, { etiqueta: string; svg: string; ancho: number; alto
 // Menú inferior: el papel rasgado va a su tamaño natural, ancho de borde a borde,
 // pegado abajo y recortado por la pantalla (como en Figma). Los botones van alineados en una sola fila.
 export function MenuInferior({ state, navigateToTab }: BottomTabBarProps) {
+  const actual = state.routes[state.index]?.name ?? '';
   return (
     <View style={styles.raiz} pointerEvents="box-none">
       <Image source={losaMenu} style={styles.papel} resizeMode="stretch" pointerEvents="none" />
@@ -26,7 +27,8 @@ export function MenuInferior({ state, navigateToTab }: BottomTabBarProps) {
         {state.routes.map((ruta, i) => {
           const item = ITEMS[ruta.name];
           if (!item) return null;
-          const activo = state.index === i;
+          // la pantalla de lección cuenta como "Aprende"
+          const activo = actual === ruta.name || (ruta.name === 'index' && actual === 'leccion');
           const color = activo ? colors.cafe : colors.tan;
           const xml = item.svg.replace(/#CFCDB3/g, color);
           return (

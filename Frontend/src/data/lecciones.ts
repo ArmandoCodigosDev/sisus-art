@@ -1,4 +1,6 @@
-// Lecciones de ejemplo. TODO: reemplazar por GET /api/cursos/{id} (secciones + lecciones).
+// RESPALDO: estas lecciones se usan solo mientras carga la API o si no hay conexión.
+// El contenido real está en el backend (Data/DatabaseInitializer.cs); si cambias algo aquí,
+// cámbialo también allá. Las pantallas leen las lecciones con services/contenido.ts.
 // youtubeId: id del video de YouTube (lo que va después de v= en el enlace).
 // videoUrl: enlace directo a un archivo (.mp4 / .m3u8); se usa si no hay youtubeId.
 // Sin ninguno de los dos se muestra el aviso "llegará pronto".

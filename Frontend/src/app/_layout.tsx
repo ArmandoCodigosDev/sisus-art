@@ -12,6 +12,7 @@ import { Image, ImageBackground, StyleSheet, View } from 'react-native';
 import { Logo } from '@/components/Logo';
 import { MenuInferior } from '@/components/MenuInferior';
 import { restaurarSesion } from '@/services/authService';
+import { cargarContenido } from '@/services/contenido';
 import { usePapelTapando } from '@/services/estadoPapel';
 import { useSesion } from '@/services/sesion';
 
@@ -36,6 +37,7 @@ export default function RootLayout() {
   // Al abrir la app: si hay un token guardado y sigue sirviendo, entra directo sin pedir login.
   useEffect(() => {
     restaurarSesion();
+    cargarContenido(); // lecciones y objetivos desde la API (mientras, se usa el respaldo de la app)
   }, []);
 
   // La pantalla de inicio (splash) se queda hasta tener las fuentes y saber si hay sesión.

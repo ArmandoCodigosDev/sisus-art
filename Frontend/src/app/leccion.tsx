@@ -9,7 +9,7 @@ import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { VistaLeccion } from '@/components/VistaLeccion';
 import { PasarHoja, PasarHojaRef } from '@/components/PasarHoja';
 import { PapelCambio, PapelCambioRef } from '@/components/PapelCambio';
-import { LECCIONES, leccionesDe } from '@/data/lecciones';
+import { buscarLeccion, getLecciones, leccionesDe, useContenido } from '@/services/contenido';
 import { elegirUnidad } from '@/services/sesion';
 import { setPapelPendiente, setPapelTapando } from '@/services/estadoPapel';
 import { IMAGENES_LECCION, precargar } from '@/services/precarga';
@@ -22,7 +22,8 @@ const nativo = Platform.OS !== 'web';
 function Contenido() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
-  const leccion = LECCIONES.find((l) => String(l.id) === id) ?? LECCIONES[0];
+  useContenido(); // se redibuja cuando llegan las lecciones de la API
+  const leccion = buscarLeccion(id);
 
   const [cerrando, setCerrando] = useState(false);
   // el papel se abre cuando las imágenes y el video ya están cargados
@@ -54,7 +55,7 @@ function Contenido() {
   const hoja = useRef<PasarHojaRef>(null);
   // pasar a otra lección: dentro de la misma unidad es directo; al cambiar de unidad sale la pantalla de carga
   const irA = (nuevo: number) => {
-    const destino = LECCIONES.find((l) => l.id === nuevo);
+    const destino = getLecciones().find((l) => l.id === nuevo);
     if (destino && destino.unidad === leccion.unidad) {
       // misma unidad: se voltea una hoja de libreta
       hoja.current?.pasar(() => router.setParams({ id: String(nuevo) }), destino.id < leccion.id);

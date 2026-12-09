@@ -30,6 +30,8 @@ const HOJAS = [
   { x: 22, y: 38, giro: 20 },
   { x: 49, y: 46, giro: -20 },
 ];
+// Frases de RESPALDO (sin conexión). Las reales vienen de GET /api/arbol; si cambias
+// alguna aquí, cámbiala también en el backend (FrasesArbol en DatabaseInitializer.cs).
 const PALABRAS = [
   'Un pez volando entre nubes',
   'Tu taza favorita al amanecer',
@@ -128,8 +130,9 @@ export default function Ideas() {
     const desdeApi = Promise.race([pedirPalabra(), respaldo]);
 
     const temblor = (v: number) => Animated.timing(sacudida, { toValue: v, duration: 70, useNativeDriver: nativo });
-    Animated.sequence([temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(0.5), temblor(0)]).start(() => {
-      setActiva({ i, palabra: PALABRAS[w] });
+    Animated.sequence([temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(1), temblor(-1), temblor(0.5), temblor(0)]).start(async () => {
+      const texto = await desdeApi; // la frase viene del backend; sin conexión, una de PALABRAS
+      setActiva({ i, palabra: texto ?? PALABRAS[w] });
       Animated.sequence([
         Animated.timing(caida, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.quad), useNativeDriver: nativo }),
         Animated.timing(caida, { toValue: 2, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: nativo }),

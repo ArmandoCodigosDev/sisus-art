@@ -1,4 +1,5 @@
-// Objetivos de cada unidad: son los sellos de la libreta de Aprende.
+// RESPALDO de los objetivos de cada unidad (los sellos de la libreta de Aprende).
+// El contenido real viene de la API (services/contenido.ts); si cambias algo aquí, cámbialo también en el backend.
 // Mínimo 1 y máximo 2 por unidad. TODO: revisar/cambiar los textos (son borradores).
 export type Objetivo = { titulo: string; detalle: string };
 

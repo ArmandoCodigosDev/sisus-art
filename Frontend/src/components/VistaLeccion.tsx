@@ -10,8 +10,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmarSalir } from '@/components/ConfirmarSalir';
 import { BotonMancha } from '@/components/BotonMancha';
 import { VideoYouTube } from '@/components/VideoYouTube';
-import { LECCIONES, leccionesDe } from '@/data/lecciones';
 import type { Leccion } from '@/data/lecciones';
+import { getLecciones, leccionesDe, useContenido } from '@/services/contenido';
 import { colors, fuentes } from '@/styles/colors';
 
 const fondo = require('@/assets/images/fondo-beige.png');
@@ -48,11 +48,12 @@ type Props = { leccion: Leccion; onVolver: () => void; onSeleccionar: (id: numbe
 // A ella se llega desde /cargando (pantalla de carga) con un fundido.
 export function VistaLeccion({ leccion, onVolver, onSeleccionar, onTerminar, onVideoListo, onIrAprende }: Props) {
   const insets = useSafeAreaInsets();
+  useContenido();
   const [saliendo, setSaliendo] = useState(false);
   const lista = leccionesDe(leccion.curso, leccion.unidad); // solo las lecciones de esta unidad
   const indice = lista.findIndex((l) => l.id === leccion.id);
   const siguiente = lista[indice + 1];
-  const totalUnidades = Math.max(...LECCIONES.filter((l) => l.curso === leccion.curso).map((l) => l.unidad));
+  const totalUnidades = Math.max(...getLecciones().filter((l) => l.curso === leccion.curso).map((l) => l.unidad));
 
   return (
     <ImageBackground source={fondo} style={styles.raiz} resizeMode="cover">

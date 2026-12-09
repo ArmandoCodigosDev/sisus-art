@@ -11,8 +11,7 @@ import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { FondoPantalla } from '@/components/FondoPantalla';
 import { Libreta } from '@/components/Libreta';
 import { PapelCambio, PapelCambioRef } from '@/components/PapelCambio';
-import { leccionesDe } from '@/data/lecciones';
-import { objetivosDe } from '@/data/unidades';
+import { leccionesDe, objetivosDe, useContenido } from '@/services/contenido';
 import { IMAGENES_APRENDE, precargar } from '@/services/precarga';
 import { CURSOS, elegirUnidad, useSesion } from '@/services/sesion';
 import { fuentes } from '@/styles/colors';
@@ -36,6 +35,7 @@ export default function Inicio() {
     precargar(IMAGENES_APRENDE).then(() => setListo(true));
   }, []);
   const sesion = useSesion();
+  useContenido(); // se redibuja cuando llegan las lecciones de la API
   const unidad = sesion.unidad; // la unidad de la última lección vista queda seleccionada
   const lecciones = leccionesDe(sesion.curso, unidad + 1); // para Iniciar
   const objetivos = objetivosDe(sesion.curso, unidad + 1); // los sellos: 1 o 2 objetivos de la unidad

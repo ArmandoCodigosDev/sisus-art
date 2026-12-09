@@ -5,7 +5,7 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { ContenidoCarga } from '@/components/ContenidoCarga';
 import { PapelRasgado } from '@/components/PapelRasgado';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
-import { LECCIONES } from '@/data/lecciones';
+import { buscarLeccion } from '@/services/contenido';
 import { setPapelPendiente, setPapelTapando } from '@/services/estadoPapel';
 import { cerrarSesionLocal } from '@/services/sesion';
 import { IMAGENES_APRENDE, IMAGENES_LECCION, precargar } from '@/services/precarga';
@@ -17,7 +17,7 @@ const nativo = Platform.OS !== 'web';
 // Al terminar pasa a /leccion, donde el papel se abre por la rasgadura.
 function Carga({ id, destino }: { id: string; destino?: string }) {
   const router = useRouter();
-  const leccion = LECCIONES.find((l) => String(l.id) === id) ?? LECCIONES[0];
+  const leccion = buscarLeccion(id);
   const apertura = useRef(new Animated.Value(-1)).current;
 
   useEffect(() => {

@@ -11,6 +11,7 @@ public interface ICursoRepository
     Task<IEnumerable<Seccion>> ObtenerSeccionesAsync(int cursoId);
     Task<IEnumerable<Leccion>> ObtenerLeccionesDeCursoAsync(int cursoId);
     Task<Leccion?> ObtenerLeccionAsync(int id);
+    Task<IEnumerable<Objetivo>> ObtenerObjetivosDeCursoAsync(int cursoId);
 }
 
 public class CursoRepository(DbConnectionFactory factory) : ICursoRepository
@@ -46,7 +47,7 @@ public class CursoRepository(DbConnectionFactory factory) : ICursoRepository
     {
         using var connection = factory.Create();
         return await connection.QueryAsync<Leccion>("""
-            SELECT l.Id, l.SeccionId, l.Titulo, l.UrlVideo, l.TextoExplicativo, l.UrlIlustracion, l.Orden
+            SELECT l.Id, l.SeccionId, l.Titulo, l.UrlVideo, l.TextoExplicativo, l.UrlIlustracion, l.Orden, l.Detalle, l.VideosExtra
             FROM Leccion l
             JOIN Seccion s ON s.Id = l.SeccionId
             WHERE s.CursoId = @cursoId
@@ -58,8 +59,20 @@ public class CursoRepository(DbConnectionFactory factory) : ICursoRepository
     {
         using var connection = factory.Create();
         return await connection.QuerySingleOrDefaultAsync<Leccion>("""
-            SELECT Id, SeccionId, Titulo, UrlVideo, TextoExplicativo, UrlIlustracion, Orden
+            SELECT Id, SeccionId, Titulo, UrlVideo, TextoExplicativo, UrlIlustracion, Orden, Detalle, VideosExtra
             FROM Leccion WHERE Id = @id;
             """, new { id });
+    }
+
+    public async Task<IEnumerable<Objetivo>> ObtenerObjetivosDeCursoAsync(int cursoId)
+    {
+        using var connection = factory.Create();
+        return await connection.QueryAsync<Objetivo>("""
+            SELECT o.Id, o.SeccionId, o.Titulo, o.Detalle, o.Orden
+            FROM Objetivo o
+            JOIN Seccion s ON s.Id = o.SeccionId
+            WHERE s.CursoId = @cursoId
+            ORDER BY s.Orden, o.Orden;
+            """, new { cursoId });
     }
 }

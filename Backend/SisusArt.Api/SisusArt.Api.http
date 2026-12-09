@@ -53,6 +53,6 @@ Content-Type: application/json
 
 { "leccionId": 1 }
 
-### Mi progreso (cambia 1 por tu usuarioId)
-GET {{host}}/progreso/1
+### Mi progreso (las lecciones que ya vi)
+GET {{host}}/progreso
 Authorization: Bearer {{token}}

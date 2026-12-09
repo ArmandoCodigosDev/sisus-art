@@ -10,6 +10,7 @@ import { VistaLeccion } from '@/components/VistaLeccion';
 import { PasarHoja, PasarHojaRef } from '@/components/PasarHoja';
 import { PapelCambio, PapelCambioRef } from '@/components/PapelCambio';
 import { buscarLeccion, getLecciones, leccionesDe, useContenido } from '@/services/contenido';
+import { estaAbierta, marcarVista, siguientePendiente, useProgreso } from '@/services/progreso';
 import { elegirUnidad } from '@/services/sesion';
 import { setPapelPendiente, setPapelTapando } from '@/services/estadoPapel';
 import { IMAGENES_LECCION, precargar } from '@/services/precarga';
@@ -23,7 +24,15 @@ function Contenido() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   useContenido(); // se redibuja cuando llegan las lecciones de la API
+  const progreso = useProgreso();
   const leccion = buscarLeccion(id);
+
+  // No se puede saltar: si la lección todavía no se abre, se va a la que le toca.
+  useEffect(() => {
+    if (!progreso.cargado || estaAbierta(leccion)) return;
+    const toca = siguientePendiente(leccion.curso);
+    if (toca && toca.id !== leccion.id) router.setParams({ id: String(toca.id) });
+  }, [progreso.cargado, leccion, router]);
 
   const [cerrando, setCerrando] = useState(false);
   // el papel se abre cuando las imágenes y el video ya están cargados
@@ -79,7 +88,21 @@ function Contenido() {
 
   return (
     <View style={styles.raiz}>
-      <VistaLeccion leccion={leccion} onVolver={volver} onTerminar={terminar} onVideoListo={() => setVideo(true)} onSeleccionar={irA} onIrAprende={salir} />
+      <VistaLeccion
+        leccion={leccion}
+        onVolver={volver}
+        // Siguiente / Terminar: la lección cuenta como vista y se guarda en la base de datos
+        onTerminar={() => {
+          marcarVista(leccion.id);
+          terminar();
+        }}
+        onVideoListo={() => setVideo(true)}
+        onSeleccionar={(sig) => {
+          marcarVista(leccion.id);
+          irA(sig);
+        }}
+        onIrAprende={salir}
+      />
       <PapelCambio ref={cambio} listo={video} />
       <PasarHoja ref={hoja} />
       {cerrando ? (

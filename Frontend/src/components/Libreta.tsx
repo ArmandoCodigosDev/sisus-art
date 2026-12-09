@@ -30,11 +30,13 @@ type Props = {
   activa?: number;
   /** Se llama con el índice al tocar una pestaña. */
   onSeleccionar?: (indice: number) => void;
+  /** Pestañas que aún no se pueden abrir (se ven apagadas; al tocarlas igual avisa onSeleccionar). */
+  bloqueadas?: boolean[];
 };
 
 // Libreta exportada de Figma. Sobre las pestañas del PNG se dibuja cada una
 // otra vez: la seleccionada en el color de la hoja (crema) y las demás oscuras.
-export function Libreta({ children, pestanas, activa = 0, onSeleccionar }: Props) {
+export function Libreta({ children, pestanas, activa = 0, onSeleccionar, bloqueadas }: Props) {
   const [ancho, setAncho] = useState(0);
   const k = ancho / ANCHO; // de px del PNG a px de pantalla
   return (
@@ -42,13 +44,14 @@ export function Libreta({ children, pestanas, activa = 0, onSeleccionar }: Props
       <Image source={pestanas ? libreta : libretaSinP} style={StyleSheet.absoluteFill} resizeMode="contain" />
       {pestanas?.map((p, i) => {
         const sel = i === activa;
+        const cerrada = !!bloqueadas?.[i];
         const margen = 3; // tapa el borde suave del PNG
         return (
           <Pressable
             key={p.numero}
             onPress={() => onSeleccionar?.(i)}
             accessibilityRole="tab"
-            accessibilityState={{ selected: sel }}
+            accessibilityState={{ selected: sel, disabled: cerrada }}
             style={[
               styles.pestana,
               {
@@ -61,8 +64,8 @@ export function Libreta({ children, pestanas, activa = 0, onSeleccionar }: Props
               },
             ]}
           >
-            <Text style={[styles.numero, sel && styles.activo]}>{p.numero}</Text>
-            <Text style={[styles.unidad, sel && styles.activo]}>{p.texto}</Text>
+            <Text style={[styles.numero, sel && styles.activo, cerrada && styles.cerrada]}>{p.numero}</Text>
+            <Text style={[styles.unidad, sel && styles.activo, cerrada && styles.cerrada]}>{p.texto}</Text>
           </Pressable>
         );
       })}
@@ -78,4 +81,5 @@ const styles = StyleSheet.create({
   numero: { fontFamily: fuentes.pixel, fontSize: 36, lineHeight: 34, color: '#A9A78F' },
   unidad: { fontFamily: fuentes.pixel, fontSize: 17, lineHeight: 15, color: '#A9A78F' },
   activo: { color: '#B1AF9B' },
+  cerrada: { opacity: 0.35 }, // unidad que todavía no se abre
 });

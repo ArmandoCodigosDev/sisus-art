@@ -7,6 +7,7 @@ import { PapelRasgado } from '@/components/PapelRasgado';
 import { SoloEnfocada } from '@/components/SoloEnfocada';
 import { buscarLeccion } from '@/services/contenido';
 import { setPapelPendiente, setPapelTapando } from '@/services/estadoPapel';
+import { limpiarProgreso } from '@/services/progreso';
 import { cerrarSesionLocal } from '@/services/sesion';
 import { IMAGENES_APRENDE, IMAGENES_LECCION, precargar } from '@/services/precarga';
 
@@ -28,6 +29,7 @@ function Carga({ id, destino }: { id: string; destino?: string }) {
 
   const irALeccion = () => {
     if (destino === 'salir') {
+      limpiarProgreso(); // el avance es de cada alumno
       cerrarSesionLocal();
       setPapelPendiente(true); // la bienvenida abre el papel al entrar
       router.replace('/bienvenida' as never);

@@ -8,6 +8,8 @@ public interface IProgresoRepository
 {
     Task<string> CompletarAsync(int usuarioId, int leccionId);
     Task<IEnumerable<ProgresoItemDto>> ObtenerPorUsuarioAsync(int usuarioId);
+    Task<bool> EstaCompletadaAsync(int usuarioId, int leccionId);
+    Task<int?> LeccionAnteriorAsync(int leccionId);
 }
 
 public class ProgresoRepository(DbConnectionFactory factory) : IProgresoRepository
@@ -36,5 +38,32 @@ public class ProgresoRepository(DbConnectionFactory factory) : IProgresoReposito
             WHERE p.UsuarioId = @usuarioId
             ORDER BY p.FechaCompletado;
             """, new { usuarioId });
+    }
+
+    public async Task<bool> EstaCompletadaAsync(int usuarioId, int leccionId)
+    {
+        using var connection = factory.Create();
+        return await connection.ExecuteScalarAsync<long>(
+            "SELECT COUNT(*) FROM Progreso WHERE UsuarioId = @usuarioId AND LeccionId = @leccionId;",
+            new { usuarioId, leccionId }) > 0;
+    }
+
+    // La leccion que va justo antes en el mismo curso (por unidad y luego por orden),
+    // aunque este en la unidad anterior. null si es la primera del curso.
+    public async Task<int?> LeccionAnteriorAsync(int leccionId)
+    {
+        using var connection = factory.Create();
+        return await connection.ExecuteScalarAsync<int?>("""
+            WITH Orden AS (
+                SELECT l.Id, s.CursoId,
+                       ROW_NUMBER() OVER (PARTITION BY s.CursoId ORDER BY s.Orden, l.Orden) AS N
+                FROM Leccion l
+                JOIN Seccion s ON s.Id = l.SeccionId
+            )
+            SELECT a.Id
+            FROM Orden a
+            JOIN Orden b ON b.CursoId = a.CursoId AND b.N = a.N + 1
+            WHERE b.Id = @leccionId;
+            """, new { leccionId });
     }
 }

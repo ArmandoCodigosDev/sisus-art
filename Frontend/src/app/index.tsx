@@ -12,6 +12,7 @@ import { FondoPantalla } from '@/components/FondoPantalla';
 import { Libreta } from '@/components/Libreta';
 import { PapelCambio, PapelCambioRef } from '@/components/PapelCambio';
 import { leccionesDe, objetivosDe, useContenido } from '@/services/contenido';
+import { estaAbierta, estaVista, unidadAbierta, unidadActual, useProgreso } from '@/services/progreso';
 import { IMAGENES_APRENDE, precargar } from '@/services/precarga';
 import { CURSOS, elegirUnidad, useSesion } from '@/services/sesion';
 import { fuentes } from '@/styles/colors';
@@ -36,21 +37,44 @@ export default function Inicio() {
   }, []);
   const sesion = useSesion();
   useContenido(); // se redibuja cuando llegan las lecciones de la API
+  const progreso = useProgreso(); // lecciones vistas (de la API)
   const unidad = sesion.unidad; // la unidad de la última lección vista queda seleccionada
   const lecciones = leccionesDe(sesion.curso, unidad + 1); // para Iniciar
   const objetivos = objetivosDe(sesion.curso, unidad + 1); // los sellos: 1 o 2 objetivos de la unidad
   const cambio = useRef<PapelCambioRef>(null);
-  // al cambiar de unidad sale la pantalla de carga
+
+  // Al iniciar sesión (o cambiar de curso) la libreta abre en la unidad donde va el alumno.
+  useEffect(() => {
+    if (progreso.cargado) elegirUnidad(unidadActual(sesion.curso) - 1);
+  }, [progreso.cargado, sesion.curso]);
+
+  // No se puede saltar unidades: las que aún no se abren se ven apagadas y avisan.
+  const bloqueadas = UNIDADES.map((_, i) => !unidadAbierta(sesion.curso, i + 1));
+  const [aviso, setAviso] = useState('');
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(''), 2600);
+    return () => clearTimeout(t);
+  }, [aviso]);
   const cambiarUnidad = (n: number) => {
+    if (bloqueadas[n]) {
+      setAviso(`Primero termina la unidad ${unidadActual(sesion.curso)}`);
+      return;
+    }
     if (n !== unidad) elegirUnidad(n);
   };
+
+  // Iniciar abre la primera lección que falta en esta unidad; si ya vio todas, la primera (repaso).
+  const vistas = lecciones.filter((l) => estaVista(l.id)).length;
+  const destino = lecciones.find((l) => !estaVista(l.id) && estaAbierta(l)) ?? lecciones[0];
+  const textoBoton = lecciones.length > 0 && vistas === lecciones.length ? 'Repasar' : vistas > 0 ? 'Seguir' : 'Iniciar';
   if (!sesion.revisada || !sesion.activa) return null; // sin sesión, _layout manda a la bienvenida
   return (
     <SoloEnfocada>
     <View style={styles.raiz}>
       <FondoPantalla fuente={verde} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 150 }]}>
-        <Libreta pestanas={UNIDADES} activa={unidad} onSeleccionar={cambiarUnidad}>
+        <Libreta pestanas={UNIDADES} activa={unidad} onSeleccionar={cambiarUnidad} bloqueadas={bloqueadas}>
           <View style={styles.contenido}>
           {objetivos.length === 0 && <Text style={styles.pronto}>{CURSOS.find((c) => c.id === sesion.curso)?.titulo}: esta unidad llegará pronto…</Text>}
           {objetivos.map((o) => (
@@ -64,8 +88,14 @@ export default function Inicio() {
           ))}
           </View>
           {/* esquina inferior derecha de la libreta */}
-          <BotonMancha texto="Iniciar" style={styles.boton} onPress={() => lecciones[0] && abrir(lecciones[0].id)} />
+          <BotonMancha texto={textoBoton} style={styles.boton} onPress={() => destino && abrir(destino.id)} />
         </Libreta>
+        {/* debajo de la libreta: el aviso de unidad cerrada o, si no hay, cuánto lleva de la unidad */}
+        {aviso !== '' ? (
+          <Text style={styles.aviso}>{aviso}</Text>
+        ) : (
+          lecciones.length > 0 && <Text style={styles.avance}>{`Llevas ${vistas} de ${lecciones.length} lecciones`}</Text>
+        )}
       </ScrollView>
       <AbrirPapel listo={listo} />
       <PapelCambio ref={cambio} />
@@ -85,4 +115,6 @@ const styles = StyleSheet.create({
   cuerpo: { fontFamily: fuentes.cuerpo, fontSize: 27, lineHeight: 26, color: '#8C8A76', textAlign: 'left' },
   pronto: { fontFamily: fuentes.cuerpo, fontSize: 27, lineHeight: 28, color: '#8C8A76', textAlign: 'center', paddingHorizontal: '8%', marginTop: 40 },
   boton: { position: 'absolute', right: -6, bottom: -18 },
+  avance: { fontFamily: fuentes.pixel, fontSize: 20, lineHeight: 22, color: '#5E4630', opacity: 0.7, textAlign: 'center', marginTop: 28 },
+  aviso: { fontFamily: fuentes.cuerpo, fontSize: 26, lineHeight: 28, color: '#5E4630', textAlign: 'center', marginTop: 28, paddingHorizontal: '10%' },
 });
